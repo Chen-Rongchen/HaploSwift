@@ -7,6 +7,18 @@ the approximately 51 GiB peak PSS observed in the reference arm. The two
 compressed FASTQs total approximately 40 GB. Reserve additional disk space
 for the reference, sorted BAM, intermediates and STAR sorting.
 
+## Install annotation data
+
+Some Pixi installations skip Conda post-link scripts. If
+`GenomeInfoDbData` is missing, install the data version used by the lock file:
+
+```bash
+curl -fL -o GenomeInfoDbData_1.2.13.tar.gz \
+  https://bioconductor.org/packages/3.20/data/annotation/src/contrib/GenomeInfoDbData_1.2.13.tar.gz
+echo '8798e58b89d84d9fa6a85f2191704668  GenomeInfoDbData_1.2.13.tar.gz' | md5sum -c -
+pixi run --locked R CMD INSTALL GenomeInfoDbData_1.2.13.tar.gz
+```
+
 ## Prepare input
 
 Use the paired FASTQs for [ENA run SRR10805153](https://www.ebi.ac.uk/ena/browser/view/SRR10805153)

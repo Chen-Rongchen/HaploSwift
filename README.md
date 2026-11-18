@@ -14,6 +14,9 @@ cd HaploSwift
 pixi install --locked
 ```
 
+If Pixi skips the Bioconductor post-link step, follow the
+[annotation data setup](docs/reproducibility.md#install-annotation-data).
+
 ## Run
 
 ```bash
@@ -37,5 +40,7 @@ After a positive FASTQ run, find the tables, figures and checksum manifest
 under `package/` in the configured output directory. Use
 `cnv/cell_segment_final.tsv.gz` for per-cell hard calls. Cells without phased
 allele records are marked `NOT_EVALUATED`.
+
+See the [v0.1.1 release notes](CHANGELOG.md) for the FASTQ export fix and its validation.
 
 [Changelog](CHANGELOG.md) · [Citation](CITATION.cff) · [License](LICENSE)

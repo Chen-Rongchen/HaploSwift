@@ -134,6 +134,13 @@ class Pipeline:
             got = seed_from(seed, self.outdir, self.label)
             log(f"seeded from {seed}: {got if got else '(nothing new)'}")
 
+    def inference_inputs(self):
+        paths = []
+        for key, filename in (("count_rds", "count_mat.rds"), ("allele_rds", "df_allele.rds")):
+            converted = os.path.join(self.outdir, "inputs", filename)
+            paths.append(self.cfg.get(key) or (converted if os.path.isfile(converted) else ""))
+        return paths
+
     def spec(self, stage):
         c, od, lb = self.cfg, self.outdir, self.label
         pixi = c.get("rscript", "pixi run Rscript")
@@ -262,10 +269,7 @@ class Pipeline:
             }, None
 
         if stage == "infer":
-            conv_count = os.path.join(od, "inputs", "count_mat.rds")
-            conv_allele = os.path.join(od, "inputs", "df_allele.rds")
-            count_rds = c.get("count_rds") or (conv_count if os.path.exists(conv_count) else "")
-            allele_rds = c.get("allele_rds") or (conv_allele if os.path.exists(conv_allele) else "")
+            count_rds, allele_rds = self.inference_inputs()
             if not count_rds or not allele_rds:
                 return None, ("infer requires a count RDS and a phased allele RDS")
             cells_file = c.get("cells")
@@ -296,6 +300,7 @@ class Pipeline:
             }, None
 
         if stage == "export":
+            count_rds, allele_rds = self.inference_inputs()
             pkg = c.get("export_dir") or os.path.join(od, "package")
             exp_dir = c.get("expression_dir") or os.path.join(
                 c.get("starsolo_outdir", ""), "Solo.out", "Gene", "filtered")
@@ -307,13 +312,14 @@ class Pipeline:
                    "--segments", os.path.join(nb, "segs_consensus_2.tsv"),
                    "--joint-post", os.path.join(nb, "joint_post_2.tsv"),
                    "--clone-tree", os.path.join(nb, "tree_final_2.rds"),
-                   "--count-rds", c.get("count_rds", ""),
-                   "--allele-rds", c.get("allele_rds", ""),
+                   "--count-rds", count_rds,
+                   "--allele-rds", allele_rds,
                    "--expression-dir", exp_dir]
-            if c.get("allele_rds"):
-                cmd.extend(["--allele-rds-copy", c["allele_rds"]])
+            if allele_rds:
+                cmd.extend(["--allele-rds-copy", allele_rds])
             cmd.extend(["--outdir", pkg])
             return {"cmd": cmd,
+                    "checkpoint_inputs": {"count_rds": count_rds, "allele_rds": allele_rds},
                     "outputs": [os.path.join(pkg, "run", "manifest.json"),
                                 os.path.join(pkg, "metadata", "cell_metadata.tsv.gz")]}, None
 
@@ -367,7 +373,8 @@ class Pipeline:
 
         missing = [o for o in spec["outputs"] if not (os.path.exists(o) and os.path.getsize(o) > 0)]
         from haploswift_checkpoint import invalidate, reusable, write_marker
-        signed = reusable(self.outdir, stage, self.cfg, spec["outputs"])
+        checkpoint_config = self.cfg | spec.get("checkpoint_inputs", {})
+        signed = reusable(self.outdir, stage, checkpoint_config, spec["outputs"])
         if not missing and signed and not self.force and not spec.get("force"):
             log(f"{stage}: SKIP (outputs and signature match)")
             self.rows.append({"stage": stage, "status": "skipped",
@@ -445,7 +452,7 @@ class Pipeline:
         elif rc == 0:
             status = "ok"
             note = ""
-            write_marker(self.outdir, stage, self.cfg, spec["outputs"])
+            write_marker(self.outdir, stage, checkpoint_config, spec["outputs"])
         else:
             status = f"FAILED(rc={rc})"
             note = ""

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.1 (2026-11-19)
+
+- FASTQ runs now export the phased allele RDS and mark cells without phased
+  evidence as `NOT_EVALUATED`. The export checkpoint tracks both resolved RDS
+  paths so resuming an older run rebuilds its delivery package.
+- Documented how to install the locked Bioconductor annotation data when
+  Pixi skips the post-link step.
+
+SNU-601 validation completed the compute stages from raw FASTQ with v0.1.0.
+Resuming that run with v0.1.1 rebuilt and verified the delivery package from
+the same inference outputs. The corrected package contains 5,851 evaluated
+cells and 3 cells marked `NOT_EVALUATED`. The full-run timing applies to
+the v0.1.0 invocation.
+
 ## 0.1.0 (2026-11-18)
 
 - Added the `run`, `infer` and `export` commands and a locked Linux

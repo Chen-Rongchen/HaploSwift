@@ -1,0 +1,32 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from haploswift_checkpoint import signature
+from haploswift_pipeline import Pipeline
+
+
+class ExportInputsTest(unittest.TestCase):
+    def test_resume_uses_converted_inputs_and_refreshes_old_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            pipeline = Pipeline({"outdir": str(out), "label": "sample"})
+            inputs = out / "inputs"
+            inputs.mkdir()
+            count = inputs / "count_mat.rds"
+            allele = inputs / "df_allele.rds"
+            count.touch()
+            allele.touch()
+
+            spec, reason = pipeline.spec("export")
+            self.assertIsNone(reason)
+            cmd = spec["cmd"]
+            self.assertEqual(cmd[cmd.index("--count-rds") + 1], str(count))
+            self.assertEqual(cmd[cmd.index("--allele-rds") + 1], str(allele))
+            self.assertEqual(cmd[cmd.index("--allele-rds-copy") + 1], str(allele))
+            self.assertNotEqual(signature("export", pipeline.cfg),
+                                signature("export", pipeline.cfg | spec["checkpoint_inputs"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
