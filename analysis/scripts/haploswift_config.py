@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Compile the frozen public YAML config into the existing pipeline JSON."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def _parse_scalar(text):
+    text = text.strip().strip('"').strip("'")
+    if text.lower() == "true":
+        return True
+    if text.lower() == "false":
+        return False
+    try:
+        return int(text)
+    except ValueError:
+        return text
+
+
+def parse_simple_yaml(text):
+    """Parse the indentation-based mappings used by the frozen config."""
+    root = {}
+    stack = [(-1, root)]
+    for raw in text.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        indent = len(raw) - len(raw.lstrip(" "))
+        key, sep, value = raw.strip().partition(":")
+        if not sep:
+            raise ValueError(f"unsupported YAML line: {raw}")
+        while stack and indent <= stack[-1][0]:
+            stack.pop()
+        parent = stack[-1][1]
+        if value.strip():
+            parent[key] = _parse_scalar(value)
+        else:
+            child = {}
+            parent[key] = child
+            stack.append((indent, child))
+    return root
+
+
+def compile_config(public):
+    inputs = public["input"]
+    mode = inputs.get("mode", "fastq")
+    if mode not in {"fastq", "infer"}:
+        raise ValueError(f"unsupported input mode: {mode}")
+    if mode == "fastq" and inputs.get("chemistry") != "10x_3pv2":
+        raise ValueError("FASTQ input requires 10x_3pv2 chemistry")
+    reference = public.get("reference", {})
+    resources = public.get("resources", {})
+    output = public.get("output", {})
+    scratch_dir = resources.get("scratch_dir")
+    compiled = {
+        "label": public["sample_id"],
+        # the same identity under the name the manifest and figures use
+        "sample_id": public["sample_id"],
+        "threads": public.get("threads", resources.get("threads", 16)),
+        "seed": public.get("seed", 1),
+        "outdir": output["directory"],
+        "genome": reference.get("genome", "hg38").replace("GRCh38", "hg38"),
+        "cellsnp_mode": "T",
+        "hmm_backend": public.get("hmm_backend", "c1"),
+        "eagle_concurrency": resources.get("eagle_jobs", 6),
+        "eagle_threads": resources.get("eagle_threads_per_job", 2),
+        "star_tmpdir": os.path.join(scratch_dir, "starsolo") if scratch_dir else "",
+        "solo_cb_len": 16,
+        "solo_umi_start": 17,
+        "solo_umi_len": 10,
+        "star_index": reference.get("star_index", ""),
+        "snp_vcf": reference.get("snp_vcf", ""),
+        "paneldir": reference.get("eagle_panel", ""),
+        "gmap": reference.get("eagle_map", ""),
+        "gtf": reference.get("gtf", ""),
+        "fastq_r1": inputs.get("r1", ""),
+        "fastq_r2": inputs.get("r2", ""),
+        "barcode_whitelist": public.get("barcodes", {}).get("whitelist", ""),
+        "cellsnp": public.get("binaries", {}).get("cellsnp", "cellsnp-lite"),
+        "eagle": public.get("binaries", {}).get("eagle", "eagle"),
+        "schema_version": "haploswift.config/1",
+        "public_config": True,
+    }
+    if mode == "infer":
+        compiled.update(count_rds=inputs["count_rds"], allele_rds=inputs["allele_rds"],
+                        cells=inputs["cells"])
+    known = {"sample_id", "input", "reference", "resources", "output",
+             "barcodes", "binaries", "threads", "seed", "hmm_backend"}
+    unknown = sorted(set(public) - known)
+    if unknown:
+        raise ValueError(f"unknown top-level config keys: {', '.join(unknown)}")
+    return compiled
+
+
+def main():
+    source = Path(sys.argv[1])
+    destination = Path(sys.argv[2])
+    compiled = compile_config(parse_simple_yaml(source.read_text()))
+    destination.write_text(json.dumps(compiled, indent=2) + "\n")
+    print(destination)
+
+
+if __name__ == "__main__":
+    main()

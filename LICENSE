@@ -1,0 +1,42 @@
+MIT License
+
+Copyright (c) 2026 HaploSwift contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Third-party notices
+
+HaploSwift orchestrates and builds on third-party software installed via Pixi:
+
+- Numbat (MIT) - https://github.com/kharchenkolab/numbat
+- STAR / STARsolo (MIT) - https://github.com/alexdobin/STAR
+- cellsnp-lite (MIT) - https://github.com/single-cell-genetics/cellsnp-lite
+- Eagle2 (GPL-3.0) - https://github.com/poruloh/Eagle
+- samtools / bcftools / htslib (MIT/Expat) - https://www.htslib.org
+
+Eagle2 is GPL-3.0. HaploSwift invokes it as a separate executable and does not
+link against or redistribute its source. Distributors who bundle Eagle2 must
+comply with GPL-3.0 for that component.
+
+Patched Numbat helpers in analysis/patches/ are derived from Numbat (MIT) and
+are available under the MIT License above.
+
+Copyright (c) 2022 Teng Gao

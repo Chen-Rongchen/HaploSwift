@@ -1,0 +1,14 @@
+sample_id: SNU601_full
+seed: 1
+
+input:
+  mode: infer
+  count_rds: results/snu601/inputs/count_mat.rds
+  allele_rds: results/snu601/inputs/df_allele.rds
+  cells: results/snu601/starsolo/Solo.out/Gene/filtered/barcodes.tsv
+
+resources:
+  threads: 16
+
+output:
+  directory: results/snu601-infer

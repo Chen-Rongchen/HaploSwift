@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: Cite HaploSwift and the Numbat method if you use this software.
+title: HaploSwift
+type: software
+version: 0.1.0
+license: MIT
+repository-code: https://github.com/Chen-Rongchen/HaploSwift
+authors:
+  - family-names: Chen
+    given-names: Rongchen
+references:
+  - type: article
+    title: Haplotype-aware analysis of somatic copy number variations from single-cell transcriptomes
+    doi: 10.1038/s41587-022-01468-y
+    authors:
+      - family-names: Gao
+        given-names: Teng
+      - family-names: Soldatov
+        given-names: Ruslan
+      - family-names: Sarkar
+        given-names: Hirak
+      - family-names: Kurkiewicz
+        given-names: Adam
+      - family-names: Biederstedt
+        given-names: Evan
+      - family-names: Loh
+        given-names: Po-Ru
+      - family-names: Kharchenko
+        given-names: Peter V.
+    journal: Nature Biotechnology
+    year: 2023

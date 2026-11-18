@@ -1,0 +1,74 @@
+"""Stage signatures for resume. Plot-only settings do not invalidate compute."""
+
+import hashlib
+import json
+from pathlib import Path
+
+STAGE_KEYS = {
+    "starsolo": ["fastq_r1", "fastq_r2", "star_index", "threads", "barcode_whitelist",
+                 "solo_cb_len", "solo_umi_start", "solo_umi_len"],
+    "bamindex": ["bam"],
+    "pileup": ["bam", "barcodes", "snp_vcf", "threads", "cellsnp_mode"],
+    "vcfprep": ["snp_vcf", "genome"],
+    "phase": ["paneldir", "gmap", "eagle", "eagle_concurrency", "eagle_threads"],
+    "allele": ["genome", "gmap"],
+    "convert": ["gtf", "expression_rds"],
+    "infer": ["count_rds", "allele_rds", "cells", "threads", "seed", "hmm_backend", "final_clone_filter_sha"],
+    "export": ["sample_id", "count_rds", "allele_rds", "cells", "starsolo_outdir"],
+    # figures depend only on display settings, so plot tweaks never invalidate inference
+    # sample_id is drawn in the figure title, so a label change must re-render;
+    # the export outputs are covered by their own stage signature. A transient
+    # "rendered but unregistered" state forces a rerun but is NOT signed, so the
+    # persisted signature stays stable across recoveries.
+    "figures": ["label", "sample_id", "no_plots", "export_dir"],
+}
+DOWNSTREAM = {
+    "starsolo": ["bamindex", "pileup", "vcfprep", "phase", "allele", "convert", "infer", "export", "figures"],
+    "bamindex": ["pileup", "vcfprep", "phase", "allele", "convert", "infer", "export", "figures"],
+    "pileup": ["vcfprep", "phase", "allele", "convert", "infer", "export", "figures"],
+    "vcfprep": ["phase", "allele", "convert", "infer", "export", "figures"],
+    "phase": ["allele", "convert", "infer", "export", "figures"],
+    "allele": ["convert", "infer", "export", "figures"],
+    "convert": ["infer", "export", "figures"],
+    "infer": ["export", "figures"],
+    "export": ["figures"],
+    "figures": [],
+}
+
+
+def signature(stage, config):
+    payload = {key: config.get(key) for key in STAGE_KEYS[stage]}
+    raw = json.dumps(payload, sort_keys=True, default=str).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def marker_path(outdir, stage):
+    return Path(outdir) / "checkpoints" / f"{stage}.json"
+
+
+def write_marker(outdir, stage, config, outputs):
+    path = marker_path(outdir, stage)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "stage": stage,
+        "signature": signature(stage, config),
+        "outputs": [str(item) for item in outputs],
+    }, indent=2) + "\n")
+
+
+def reusable(outdir, stage, config, outputs):
+    """A stage is reusable only when its marker and every declared output exist."""
+    path = marker_path(outdir, stage)
+    if not path.exists():
+        return False
+    saved = json.loads(path.read_text())
+    if saved.get("signature") != signature(stage, config):
+        return False
+    return all(Path(item).is_file() and Path(item).stat().st_size > 0 for item in outputs)
+
+
+def invalidate(outdir, stage):
+    for name in [stage, *DOWNSTREAM[stage]]:
+        path = marker_path(outdir, name)
+        if path.exists():
+            path.unlink()

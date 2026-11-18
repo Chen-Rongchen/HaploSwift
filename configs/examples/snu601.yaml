@@ -1,0 +1,27 @@
+sample_id: SNU601_full
+seed: 1
+
+input:
+  mode: fastq
+  chemistry: 10x_3pv2
+  r1: data/SNU601/SRR10805153_1.fastq.gz
+  r2: data/SNU601/SRR10805153_2.fastq.gz
+
+reference:
+  genome: hg38
+  star_index: data/reference/star
+  gtf: data/reference/genes.gtf
+  snp_vcf: data/reference/sites.vcf.gz
+  eagle_panel: data/reference/1000G_hg38
+  eagle_map: data/reference/genetic_map_hg38_withX.txt.gz
+
+barcodes:
+  whitelist: data/reference/737K-august-2016.txt
+
+resources:
+  threads: 16
+  eagle_jobs: 6
+  eagle_threads_per_job: 2
+
+output:
+  directory: results/snu601
