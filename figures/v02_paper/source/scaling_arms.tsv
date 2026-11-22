@@ -7,3 +7,5 @@ cells	pair	method	complete	wall_s	peak_pss_gib	cgroup_peak_gb	peak_round	peak_pr
 10000	3	fixed	TRUE	2123.51674498245	33.4542036056519	35.700994048	2	Running HMMs on 6 cell groups..
 2500	1	official	TRUE	1081.96045033261	29.5479316711426	32.200613888	2	Evaluating CNV per cell ..
 2500	1	fixed	TRUE	536.910213975236	13.6518335342407	15.062478848	1	Evaluating CNV per cell ..
+5000	1	fixed	TRUE	993.406939040869	23.5153369903565	25.978462208	2	Evaluating CNV per cell ..
+5000	1	official	TRUE	2218.51884258166	33.1276502609253	36.31581184	2	Evaluating CNV per cell ..
