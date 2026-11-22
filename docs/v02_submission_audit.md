@@ -34,4 +34,18 @@ Fig. S1 单独提供组件级证据。相同 625 细胞 worker 的复用回放�
 
 正式 Benchmark 使用引擎提交 `036d995d3f15606b04eaa3ceda416c9795c4a6a7`。交付候选 v0.2.4 对应审阅分支提交 `528d9510158d3a38425c1475bee4f079b7f93f8c`。核对 Git 树后，两版本的 `analysis/`、主 Pixi 锁文件和内嵌编译工具链锁文件内容一致。主 `pixi.toml` 仅变更项目版本字段。公开示例的实际配置为 `engine: fixed_v02`。 [审阅分支提交](https://github.com/Chen-Rongchen/HaploSwift/commit/528d9510158d3a38425c1475bee4f079b7f93f8c) · [ATC2 推断配置](https://github.com/Chen-Rongchen/HaploSwift/blob/528d9510158d3a38425c1475bee4f079b7f93f8c/examples/ATC2/infer.yaml)
 
-核对原正式 Benchmark 的九个固定臂及全新 Pixi 环境运行的 ATC2 示例。两处归档中的六项运行时函数哈希和 CCPhylo 二进制哈希分别一致。正式九个固定臂的五项二进制哈希也逐项一致。独立安装的 ATC2 中，四项本地编译产物的文件哈希与正式运行不同，安装阶段登记各自的编译产物，启动时按本地登记复核。正式 Methods 可报告同一源码与锁定依赖下的固定后端，并为每个安装实例保留实际编译产物的完整性记录。此处复核的是现有冷安装与正式归档，尚未从未来的公开 Release 资产执行安装。 [冻结引擎函数清单](https://github.com/Chen-Rongchen/HaploSwift/blob/528d9510158d3a38425c1475bee4f079b7f93f8c/analysis/patches/fixed_v02/functions.tsv)
+核对原正式 Benchmark 的九个固定臂及全新 Pixi 环境运行的 ATC2 示例。两处归档中的六项运行时函数哈希和 CCPhylo 二进制哈希分别一致。正式九个固定臂的五项二进制哈希也逐项一致。独立安装的 ATC2 中，四项本地编译产物的文件哈希与正式运行不同，安装阶段登记各自的编译产物，启动时按本地登记复核。正式 Methods 可报告同一源码与锁定依赖下的固定后端，并为每个安装实例保留实际编译产物的完整性记录。以下发布前验收使用审阅分支的同树源码归档。 [冻结引擎函数清单](https://github.com/Chen-Rongchen/HaploSwift/blob/528d9510158d3a38425c1475bee4f079b7f93f8c/analysis/patches/fixed_v02/functions.tsv)
+
+### 发布前安装验收
+
+审阅分支源码提交 `1450227dc4da7086b74504ef5bbc20b8622e5428` 对应 Git 树 `1d3d12ef766803fea056c7277e652c7427101d2a`。以相同源码归档建立新的 Linux x86-64 Pixi 前缀，复用已校验的包下载，重新编译本地后端。记录的实际编译调用表明，C1、AGH40 和修正版 scistreer 使用 GCC 16.2.0、`-std=gnu++17` 与 `-O2`，PLN 积分复用使用锁定的 GCC 13.4.0 与 `-O2`。四项均使用 `-march=nocona` 和 `-mtune=haswell`。这些版本与正式运行环境核对一致。
+
+AGH40 对两套高精度参照均通过 372/372 项，PLN 复用通过 32 条冻结拟合及逐位键、异常回退回归，修正版通过 NNI 节点及枝长检查。ATC2 的 173 个输入细胞完成两轮推断，分类、克隆分区、树叶集合、预期 chr1 缺失及六个图件的哈希均通过验收。运行时六项函数哈希与冻结清单一致。验收覆盖审阅分支的源码安装。公开 Release 的发布及资产核验仍待进行。
+
+| 本次安装的产物 | SHA-256 |
+| --- | --- |
+| `scistreer.so` | `0b39bdfe74263ee27431a007c3a8664746f3ec2878c27bdec52c0673cda4e16f` |
+| `p2_pln_agh` | `0561b9ce7b50443d45f057078fe3eac00f945a07e7e9b59d0cc514b57da78127` |
+| `p1_c1` | `84e15b7e186932d996fc87b644503a677dad2ea0d68fc1a4b374ce846cb84f25` |
+| `pln_fit_reuse` | `6e3def1c8c90da1559fb259f7a55e1f1fdcb1d8bafad1915421d7a8873289fd7` |
+| `ccphylo` | `eb269f5020efd601cac9b0972df421b0dc77708ce434c914250715da213f13cc` |
