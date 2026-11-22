@@ -1,0 +1,3 @@
+round	official	fixed	matched	comparable_class	class_changes	comparable_clone	ARI	joint_map_comparable	joint_map_changes	rooted_rf	denominator	normalized_rf	pair	round_label	event_pairs	same_node_pairs
+1	10000	10000	10000	10000	5	10000	0.996215005469917	180000	79	3552	19996	0.177635527105421	1	第一轮	55	21
+2	10000	10000	10000	10000	15	10000	0.991989402395837	199884	4783	9296	19996	0.464892978595719	1	第二轮	28	15
