@@ -11,9 +11,25 @@ run <- get(formal,"summary")
 stopifnot(nrow(run)==18,all(run$exit_code==0),all(table(run$sample,run$method)==3))
 extension <- file.path(base,"tnbc1_extension")
 save_tab("three_pair_results",get(formal,"three_pair_results"))
-complete_extension <- file.exists(file.path(extension,"summary.tsv"))
-plot_runs <- if(complete_extension) get(extension,"summary") else run
-medians <- if(complete_extension) get(extension,"final_results") else get(formal,"three_pair_results")
+# 追加队列完成且四臂输出复核后才发布此标记。未验收时留用冻结三对。
+acceptance <- file.path(extension,"accepted.sha256")
+plot_runs <- run
+medians <- get(formal,"three_pair_results")
+if (file.exists(acceptance)) {
+  signed_paths <- c("../formal/summary.tsv","summary.tsv","final_results.tsv")
+  signed_hashes <- vapply(file.path(extension,signed_paths),
+                         function(path) digest::digest(file=path,algo="sha256"),"")
+  stopifnot(identical(readLines(acceptance),paste(signed_hashes,signed_paths,sep="  ")))
+  plot_runs <- get(extension,"summary")
+  medians <- get(extension,"final_results")
+  counts <- c(TNBC1=5L,SNU601=3L,Melanoma_10K=3L)
+  expected <- rbindlist(lapply(names(counts),function(sample_id) {
+    CJ(sample=sample_id,pair=seq_len(counts[[sample_id]]),method=c("official","fixed"))
+  }))
+  keys <- plot_runs[,.(sample,pair,method)]
+  stopifnot(nrow(keys)==nrow(expected),!anyDuplicated(keys),fsetequal(keys,expected),
+            all(plot_runs$exit_code==0L),identical(plot_runs[sequence<=18],run))
+}
 save_tab("runs",plot_runs[,.(sample,pair,method,sequence,wall_min=wall_sec/60,
                              pss_gib=peak_pss_kib/2^20,cgroup_gb=cgroup_peak_bytes/1e9)])
 save_tab("medians",medians)
