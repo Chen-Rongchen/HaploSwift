@@ -1,48 +1,31 @@
 # HaploSwift
 
-HaploSwift turns paired single-cell RNA-seq FASTQs into copy-number profiles,
-clone assignments and figures. It runs STARsolo, cellsnp-lite and Eagle2,
-then uses an optimized Numbat inference engine.
+HaploSwift 从单细胞 RNA 测序数据推断等位基因感知的拷贝数、细胞分类、克隆和演化树。可以从表达计数和分相等位计数直接推断，也可以从 10x Chromium 3′ v2 双端 FASTQ 开始。
 
-## Install
+## 快速上手
 
-On Linux x86-64 with [Pixi](https://pixi.sh/):
+在 Linux x86-64 安装 [Pixi](https://pixi.sh/)，从仓库根目录运行真实的 ATC2 阳性示例。
 
 ```bash
-git clone https://github.com/Chen-Rongchen/HaploSwift.git
-cd HaploSwift
 pixi install --locked
+bash examples/ATC2/fetch.sh
+pixi run --locked bash examples/ATC2/install_backend.sh
+pixi run --locked Rscript --vanilla examples/ATC2/prepare.R
+pixi run --locked haploswift infer --config examples/ATC2/infer.yaml
+pixi run --locked bash examples/ATC2/figures.sh
+pixi run --locked Rscript --vanilla examples/ATC2/verify.R
 ```
 
-If Pixi skips the Bioconductor post-link step, follow the
-[annotation data setup](docs/reproducibility.md#install-annotation-data).
+结果写入 `results/ATC2_example/`。示例的输入来源、可重复绘图及预期结果见 [ATC2 使用手册](docs/atc2_quick_start.md)。
 
-## Run
+## 其他入口
 
-```bash
-mkdir -p configs/local
-cp configs/examples/snu601.yaml configs/local/sample.yaml
-# Edit the input, reference and output paths in configs/local/sample.yaml.
-pixi run --locked haploswift run --config configs/local/sample.yaml
-```
+- 已准备好 counts 和 phased allele counts 时，使用 `haploswift infer`，配置见 [RDS 示例](configs/examples/infer.yaml)。
+- 从 FASTQ 开始时，使用 `haploswift run`，参见 [参考文件和 SNU601 复现说明](docs/reproducibility.md)。
+- 使用 `pixi run --locked haploswift --help` 查看命令。仓库中的命令、输入和输出均以工作目录或仓库根目录为基准。
 
-The FASTQ workflow supports 10x Chromium 3′ v2. Run from the repository root.
-See [reference setup and the SNU-601 benchmark](docs/reproducibility.md) for
-the reference files and an example you can reproduce.
+## 论文与贡献
 
-If you already have a count matrix and phased Numbat allele counts, use
-`infer` with [the RDS example](configs/examples/infer.yaml). Use
-`pixi run --locked haploswift --help` to see the commands.
-
-## Results
-
-After a positive FASTQ run, find the tables, figures and checksum manifest
-under `package/` in the configured output directory. Use
-`cnv/cell_segment_final.tsv.gz` for per-cell hard calls. Cells without phased
-allele records are marked `NOT_EVALUATED`.
-
-可选的逐细胞 PLN 拟合加速配置与回退行为见[版本记录](docs/CHANGELOG.md)。
-
-See the [v0.1.1 release notes](CHANGELOG.md) for the FASTQ export fix and its validation.
-
-[Changelog](CHANGELOG.md) · [Citation](CITATION.cff) · [License](LICENSE)
+- [论文图件复现](figures/v02_paper/README.md)提供绘图脚本、图源 TSV 和指标定义。
+- [版本记录](docs/CHANGELOG.md)说明用户可见变动和兼容范围。
+- 引用信息见 [CITATION.cff](CITATION.cff)。贡献时将单项功能、修复和文档改动分别提交，采用简短标题，如 `feat(examples): 增加 ATC2 科学验收`、`docs: 说明论文图件重绘`。
