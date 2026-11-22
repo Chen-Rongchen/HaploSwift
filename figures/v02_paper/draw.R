@@ -51,9 +51,11 @@ save_fig("Fig1",(flow/arch/ep)+plot_layout(heights=c(.8,1.52,1.35)),190)
 # Fig. 2：展示所有技术配对和两臂中位数之比。
 r <- read_tab("runs"); r[, `:=`(arm=method(method),sample=sample_id(sample))]
 med <- read_tab("medians"); med[,sample:=sample_id(sample)]
+tnbc_pairs <- uniqueN(r[sample=="TNBC1",pair])
+pair_shapes <- c(16,17,15,18,8)
 paired <- function(field,title,axis,annotation) {
   ggplot(r,aes(arm,.data[[field]]))+geom_line(aes(group=pair),colour="#9AA9B1",linewidth=.6)+
-    geom_point(aes(colour=arm,shape=factor(pair)),size=2.3)+scale_shape_manual(values=c(16,17,15))+
+    geom_point(aes(colour=arm,shape=factor(pair)),size=2.3)+scale_shape_manual(values=pair_shapes)+
     geom_text(data=med,aes(x=1.5,y=Inf,label=annotation),inherit.aes=FALSE,vjust=1.15,fontface="bold",size=3,colour=ink)+
     scale_colour_manual(values=engines,guide="none")+scale_y_continuous(expand=expansion(mult=c(.15,.27)))+
     facet_wrap(~sample,scales="free_y",nrow=1)+labs(title=title,x=NULL,y=axis,shape="Pair")
@@ -64,10 +66,14 @@ w <- dcast(r,sample+pair~method,value.var=c("wall_min","pss_gib"))
 w[, `:=`(speed=wall_min_official/wall_min_fixed,red=100*(1-pss_gib_fixed/pss_gib_official))]
 pc <- ggplot(w,aes(speed,red,colour=sample,shape=factor(pair)))+
  geom_hline(yintercept=0,colour=gray)+geom_vline(xintercept=1,colour=gray)+geom_point(size=3)+
- scale_colour_manual(values=c(navy,hs,off))+scale_shape_manual(values=c(16,17,15))+
+ scale_colour_manual(values=c(navy,hs,off))+scale_shape_manual(values=pair_shapes)+
  expand_limits(x=1,y=0)+labs(title="C   Time and memory gains within each pair",x="End-to-end speedup (Numbat / HaploSwift)",y="Peak PSS reduction (%)",shape="Pair")
 save_fig("Fig2",(pa/pb/pc)+plot_layout(heights=c(1,1,1.2),guides="collect")+
- note("First three pairs per dataset; panel-specific y scales in A–B. TNBC1 met the protocol criterion for further repeats."),185)
+ note(if (tnbc_pairs==5L) {
+   "Five TNBC1 pairs under the prespecified extension rule; three pairs each for SNU601 and Melanoma. A–B use dataset-specific y scales."
+ } else {
+   "First three pairs per dataset; A–B use dataset-specific y scales. TNBC1 met the protocol criterion for further repeats."
+ }),185)
 
 # Fig. S1：按原误差分层，分开标明局部实测的比较范围。
 s1a <- ggplot(errors,aes(factor(phi),error,fill=engine))+geom_boxplot(outlier.size=.5)+scale_y_log10()+
@@ -100,8 +106,8 @@ cc <- read_tab("clones"); cc[,sample:=sample_id(sample)]
 sc <- ggplot(cc,aes(factor(clone_opt_hs),factor(clone_opt_off),size=cells))+
  geom_point(colour=navy,alpha=.82)+scale_size_area(max_size=5)+facet_wrap(vars(round,sample),ncol=3,scales="free")+
  labs(title="C   Overlap of clone memberships",x="HaploSwift clone ID",y="Numbat clone ID",size="Shared cells")+
- theme(axis.text=element_text(size=7.6))
-save_fig("FigS2",(sa/sb/sc)+plot_layout(heights=c(.7,1,1.5)),196)
+ theme(axis.text.x=element_text(size=8,angle=35,hjust=1),axis.text.y=element_text(size=8))
+save_fig("FigS2",(sa/sb/sc)+plot_layout(heights=c(.68,1,1.65)),202)
 
 # Fig. S3：集合覆盖与概率 ECDF 并列；第二个面板保留逐事件似然取舍。
 pl <- read_tab("event_placements")[pair==1 & round==1 & mode=="events" & event=="16b"]
@@ -142,14 +148,19 @@ save_fig("FigS4",(s4a/s4b/s4c)+plot_layout(heights=c(.85,1,1)),160)
 
 # Fig. 4：相同细胞顺序、区段坐标及总拷贝数映射，缺失单独编码。
 h <- fread(cmd="gzip -dc source/heat_cells.tsv.gz")
+matched_calls <- h[complete.cases(state_off,state_hs)]
+fmt_count <- function(x) format(x,big.mark=",",trim=TRUE)
+heat_subtitle <- sprintf("Round 2 • %s cells × %s joint-posterior segments\n%s differences in %s matched calls • same clone order for both engines",
+                         fmt_count(uniqueN(h$cell_index)),uniqueN(h$segment),
+                         sum(matched_calls$state_off!=matched_calls$state_hs),fmt_count(nrow(matched_calls)))
 hp <- melt(h,id.vars=c("cell_index","segment"),variable.name="arm",value.name="state")
 hp[,arm:=factor(arm,c("state_off","state_hs"),names(engines))]
 states <- c(Gain="#AE4E36",Loss="#426E9E",Baseline="#F4F3EC")
 hm <- ggplot(hp,aes(segment,cell_index,fill=state))+geom_raster()+facet_wrap(~arm)+
  scale_fill_manual(values=states,na.value="#B9B9B9")+scale_x_continuous(breaks=c(1,5,9,13,17))+
- labs(title="A   SNU601 cell-by-segment CNV profiles",subtitle="Round 2 • cells ordered by the same Numbat clone assignment • segments in genomic order",
+ labs(title="A   SNU601 cell-by-segment CNV profiles",subtitle=heat_subtitle,
       x=NULL,y="Cell index")+theme(panel.grid=element_blank(),legend.position="none")
-hd <- h[,.(pct=100*mean(state_off!=state_hs,na.rm=TRUE)),by=segment]
+hd <- matched_calls[,.(pct=100*mean(state_off!=state_hs)),by=segment]
 hdp <- ggplot(hd,aes(segment,pct))+geom_col(fill=navy,width=.7)+scale_x_continuous(breaks=c(1,5,9,13,17))+
  labs(x="Segment index",y="Different (%)",subtitle="Matched calls • gain (red), loss (blue), baseline (ivory), unresolved (grey)")+
  theme(plot.margin=margin(0,7,2,7))
@@ -183,15 +194,27 @@ e <- ggplot(cn,aes(RNA,DNA,fill=pct))+geom_tile(colour="white")+geom_text(aes(la
  labs(title="E   SNU601 DNA comparison",subtitle="8,755 shared windows • identical RNA calls\nAgreement 75.41% • balanced accuracy 55.55%",x="RNA majority state",y="DNA majority state")
 save_fig("Fig4",wrap_plots(hm,hdp,wrap_plots(b,c1,c2,widths=c(1.9,1,1)),d|e,ncol=1,heights=c(1.4,.65,.95,1.52)),222)
 
-# Fig. 3：相同规模、相同配对且两轮均完整时才比较耗时与峰值。
+# Fig. 3：仅纳入两臂完成、各有第一及第二轮有效阶段记录的配对。
+scaling_inputs <- file.path("source",c("scaling_arms.tsv","scaling_stages.tsv"))
+file_sha <- function(path) digest::digest(file=path,algo="sha256")
+input_hashes <- vapply(scaling_inputs,file_sha,"")
 arms <- read_tab("scaling_arms"); stages <- read_tab("scaling_stages")
-accepted <- arms[complete==TRUE,.(methods=uniqueN(method)),by=.(cells,pair)][methods==2]
+arm_fields <- c("wall_s","peak_pss_gib","cgroup_peak_gb")
+stage_fields <- c("rooted_tree_tips","geno_cells","geno_events","distance_tips","joint_records",
+                  "saved_nni_trees","expression_window_s","seed_window_s","seed_selection_to_normal_calls_s")
+valid_values <- function(tab) all(is.finite(as.matrix(tab)) & as.matrix(tab)>=0)
+valid_arms <- arms[,.(valid=.N==2L && setequal(method,c("official","fixed")) &&
+                        all(complete %in% TRUE) && valid_values(.SD)),by=.(cells,pair),.SDcols=arm_fields]
+valid_stages <- stages[,.(valid=.N==4L && setequal(paste(method,round),
+                           c("official 1","official 2","fixed 1","fixed 2")) && valid_values(.SD)),
+                        by=.(cells,pair),.SDcols=stage_fields]
+accepted <- valid_arms[valid==TRUE,.(cells,pair)][valid_stages[valid==TRUE,.(cells,pair)],on=c("cells","pair"),nomatch=0]
 pa <- arms[accepted,on=c("cells","pair"),nomatch=0]
 pa[,arm:=method(method)]
 st <- stages[accepted,on=c("cells","pair"),nomatch=0]
 sizes <- c(2500,5000,7500,10000)
 xa <- scale_x_continuous(breaks=sizes,labels=c("2.5K","5K","7.5K","10K"),limits=c(2200,10300))
-work <- unique(stages[,.(cells,method,round,rooted_tree_tips,geno_events)])
+work <- unique(st[,.(cells,method,round,rooted_tree_tips,geno_events)])
 work[,cell_label:=factor(cells,sizes,c("2.5K","5K","7.5K","10K"))]
 wa <- ggplot(work,aes(cell_label,interaction(method,round,sep=" · ")))+geom_tile(fill="#E0EFED",colour="white")+
  geom_text(aes(label=sprintf("%s / %s",rooted_tree_tips,geno_events)),size=2.8)+scale_x_discrete(drop=FALSE)+
@@ -212,6 +235,17 @@ wd <- ggplot(diff,aes(factor(cells,levels=sizes),minutes,colour=variable,shape=f
  geom_hline(yintercept=0,colour=gray)+geom_point(position=position_dodge(width=.48),size=2.3)+scale_x_discrete(drop=FALSE)+
  scale_colour_manual(values=c(seed=navy,expr=hs,other=off),labels=c(seed="Seed tree",expr="Per-cell CNV",other="Remaining wall"))+
  labs(title="D   Signed time savings by stage",subtitle="Positive values favour HaploSwift • remaining wall includes all unassigned time",x="Cells in nested subset",y="Numbat − HaploSwift (min)",shape="Pair")
-finished <- nrow(unique(arms[cells<10000,.(cells,method)]))==6
-save_fig(if(finished)"Fig3" else "Fig3_provisional",(wa/(wb|wc)/wd)+plot_layout(heights=c(.8,1.2,1.1))+
- note(if(finished)"Measured subsets; the 10K point reuses the three formal pairs." else "INTERIM • Scheduled subsets without completed output are omitted. The 10K point reuses the three formal pairs."),183)
+expected <- data.table(cells=c(sizes[1:3],rep(10000,3)),pair=c(1L,1L,1L,1:3))
+finished <- nrow(fsetdiff(expected,accepted))==0L
+name <- if(finished) "Fig3" else "Fig3_provisional"
+caption <- if(finished) "Measured subsets; the 10K point reuses the three formal pairs." else
+  "INTERIM • Only pairs with two complete rounds and stage records are shown. The 10K point reuses the three formal pairs."
+tmp <- tempfile(pattern=".scaling-",tmpdir=".")
+save_fig(tmp,(wa/(wb|wc)/wd)+plot_layout(heights=c(.8,1.2,1.1))+note(caption),183)
+stopifnot(identical(vapply(scaling_inputs,file_sha,""),input_hashes))
+pdf <- paste0(name,".pdf")
+stopifnot(file.rename(paste0(tmp,".pdf"),pdf))
+unlink(setdiff(c("Fig3.pdf","Fig3_provisional.pdf"),pdf))
+stamp <- paste0(tmp,".sha256")
+writeLines(paste(c(input_hashes,file_sha(pdf)),c(scaling_inputs,pdf),sep="  "),stamp)
+stopifnot(file.rename(stamp,"scaling-render.sha256"))

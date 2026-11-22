@@ -9,8 +9,14 @@ save_tab <- function(name, x) fwrite(x,file.path(out,paste0(name,".tsv")),sep="\
 get <- function(dir,name) fread(file.path(dir,paste0(name,".tsv")),integer64="double")
 run <- get(formal,"summary")
 stopifnot(nrow(run)==18,all(run$exit_code==0),all(table(run$sample,run$method)==3))
-save_tab("runs",run[,.(sample,pair,method,sequence,wall_min=wall_sec/60,pss_gib=peak_pss_kib/2^20,cgroup_gb=cgroup_peak_bytes/1e9)])
-save_tab("medians",get(formal,"three_pair_results"))
+extension <- file.path(base,"tnbc1_extension")
+save_tab("three_pair_results",get(formal,"three_pair_results"))
+complete_extension <- file.exists(file.path(extension,"summary.tsv"))
+plot_runs <- if(complete_extension) get(extension,"summary") else run
+medians <- if(complete_extension) get(extension,"final_results") else get(formal,"three_pair_results")
+save_tab("runs",plot_runs[,.(sample,pair,method,sequence,wall_min=wall_sec/60,
+                             pss_gib=peak_pss_kib/2^20,cgroup_gb=cgroup_peak_bytes/1e9)])
+save_tab("medians",medians)
 precision <- get(file.path(mel,"preflight/pln_precision"),"comparison")
 save_tab("precision",precision[,.(j,phi,stratum,reference,agh40,kronrod,tanh_sinh)])
 dnj <- file.path(mel,"dnj_review")
