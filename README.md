@@ -41,6 +41,8 @@ under `package/` in the configured output directory. Use
 `cnv/cell_segment_final.tsv.gz` for per-cell hard calls. Cells without phased
 allele records are marked `NOT_EVALUATED`.
 
+可选的逐细胞 PLN 拟合加速配置与回退行为见[版本记录](docs/CHANGELOG.md)。
+
 See the [v0.1.1 release notes](CHANGELOG.md) for the FASTQ export fix and its validation.
 
 [Changelog](CHANGELOG.md) · [Citation](CITATION.cff) · [License](LICENSE)

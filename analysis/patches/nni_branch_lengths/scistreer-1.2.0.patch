@@ -1,0 +1,27 @@
+--- a/R/scistreer.R
++++ b/R/scistreer.R
+@@ -82,6 +82,11 @@
+     
+     i = 1
+     max_current = -Inf
++    seed_children = tree_init$edge[, 2]
++    if (anyNA(seed_children) || anyDuplicated(seed_children))
++        stop("Invalid child identifiers in seed tree")
++    if (!is.null(tree_init$edge.length) && length(tree_init$edge.length) != length(seed_children))
++        stop("Seed edge and length counts differ")
+     tree_current = tree_init
+     tree_list = list()
+     tree_list[[1]] = tree_current
+@@ -100,6 +105,12 @@
+             max_id = which.max(scores)
+             if (max_id %% 2 == 0) {pair_id = 2} else {pair_id = 1}
+             tree_current$edge = matrix(nnin_cpp(tree_current$edge, ceiling(max_id/2))[[pair_id]], ncol = 2)
++            # NNI 保留节点编号，并重排边行；新中心边继承该子节点原来的入边长度。
++            length_index = match(tree_current$edge[, 2], seed_children)
++            if (length(length_index) != length(seed_children) || anyNA(length_index) || anyDuplicated(length_index))
++                stop("Child identifiers changed during NNI")
++            if (!is.null(tree_init$edge.length))
++                tree_current$edge.length = tree_init$edge.length[length_index]
+             tree_list[[i]] = tree_current
+             tree_list[[i]]$likelihood = max_current = max(scores)
+             converge = FALSE

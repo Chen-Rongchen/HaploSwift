@@ -38,6 +38,11 @@ DOWNSTREAM = {
 
 def signature(stage, config):
     payload = {key: config.get(key) for key in STAGE_KEYS[stage]}
+    # v0.1.1 的原始拟合签名没有此键，沿用旧签名可恢复历史交付。
+    if stage == "infer" and config.get("pln_fit", "reference") != "reference":
+        payload["pln_fit"] = config["pln_fit"]
+    if stage == "infer" and config.get("engine") == "fixed_v02":
+        payload["engine"] = "fixed_v02"
     raw = json.dumps(payload, sort_keys=True, default=str).encode()
     return hashlib.sha256(raw).hexdigest()
 

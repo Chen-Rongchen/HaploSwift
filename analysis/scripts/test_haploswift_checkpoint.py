@@ -7,6 +7,22 @@ from haploswift_checkpoint import invalidate, reusable, signature, write_marker
 
 
 class CheckpointTest(unittest.TestCase):
+    def test_pln_fit_keeps_legacy_signature_and_invalidates_inference(self):
+        from haploswift_config import compile_config
+        public = {"input": {"mode": "infer", "count_rds": "c", "allele_rds": "a", "cells": "b"},
+                  "output": {"directory": "out"}, "sample_id": "S"}
+        default = compile_config(public)
+        self.assertEqual(default["pln_fit"], "reference")
+        selected = compile_config(dict(public, pln_fit="reuse"))
+        with self.assertRaises(ValueError):
+            compile_config(dict(public, pln_fit="unknown"))
+        legacy = {key: value for key, value in default.items() if key != "pln_fit"}
+        # 来自 v0.1.1 c5a276f 的同一配置签名。
+        self.assertEqual(signature("infer", legacy), "404d7a3a7cbb841126de013552112fcf306e143669bbfc3ce2be0d8bcec1515d")
+        self.assertEqual(signature("infer", default), signature("infer", legacy))
+        self.assertNotEqual(signature("infer", default), signature("infer", selected))
+        self.assertEqual(signature("convert", default), signature("convert", selected))
+
     def test_resume_keeps_completed_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "bam"
