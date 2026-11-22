@@ -1,5 +1,7 @@
 # Changelog
 
+0.2.1 开发候选的改动与适用范围见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+
 ## 0.1.1 (2026-11-19)
 
 - FASTQ runs now export the phased allele RDS and mark cells without phased

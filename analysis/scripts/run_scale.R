@@ -17,6 +17,7 @@ opt <- add_option(opt, "--seed", type = "integer", default = 1)
 opt <- add_option(opt, "--plot", type = "character", default = "FALSE")
 opt <- add_option(opt, "--backend", type = "character", default = "c1")
 opt <- add_option(opt, "--c1_call_log", type = "character", default = "FALSE")
+opt <- add_option(opt, "--pln_fit", type = "character", default = "reference")
 args <- parse_args(opt)
 parse_bool <- function(x) toupper(as.character(x)) %in% c("TRUE", "T", "1", "YES")
 do_plot <- parse_bool(args$plot)
@@ -39,6 +40,19 @@ if (identical(args$backend, "c1")) {
 } else if (!identical(args$backend, "e1")) {
   stop("The HMM backend must be e1 or c1")
 }
+
+# 同一输出目录切换回原始拟合时，清除上一轮汇总，逐 PID 的历史记录仍在。
+fit_summary <- file.path(args$profdir, "pln_fit_summary.tsv")
+if (file.exists(fit_summary)) unlink(fit_summary)
+if (identical(args$pln_fit, "reuse")) {
+  source(file.path(root, "analysis/patches/pln_fit_reuse/attach.R"), local = TRUE)
+  fit_audit <- tempfile("pln_fit_", tmpdir = args$profdir)
+  dir.create(fit_audit)
+  attach_pln_reuse(root, fit_audit)
+} else if (!identical(args$pln_fit, "reference")) {
+  stop("pln_fit 必须为 reference 或 reuse")
+}
+message("[pln_fit] ", args$pln_fit)
 
 # Record object sizes at get_exp_sc and get_exp_post.
 scale_log <- file.path(args$profdir, "stage.tsv")
@@ -76,6 +90,38 @@ if (exists("get_exp_post", ns, inherits = FALSE)) {
   unlockBinding("get_exp_post", ns); assign("get_exp_post", post_wrap, ns); lockBinding("get_exp_post", ns)
 }
 
+if (exists("expected_nni", inherits = FALSE)) {
+  fit <- get("fit_lnpois_cpp", environment(ns$get_exp_likelihoods), inherits = FALSE)
+  stopifnot(identical(args$backend, "c1"), .p1_c1_env$backend == "native",
+            identical(.p2_pln$k, 40L), identical(args$pln_fit, "reuse"),
+            identical(orig_post, sparse_post), identical(ape::nj, dispatch_nj),
+            identical(body(fit), body(make_pln_reuse(NULL))))
+  dlls <- vapply(getLoadedDLLs(), function(x) x[["path"]], "")
+  numeric_dll <- dlls[grepl("src_cache", dlls, fixed = TRUE)]
+  stopifnot(all(vapply(c("p1_c1", "p2_pln_agh", "pln_fit_reuse"), function(p)
+    any(grepl(file.path(p, "src_cache"), numeric_dll, fixed = TRUE)), logical(1))))
+  dll_paths <- c(scistreer = dlls[["scistreer"]], numeric_dll, ccphylo = ccphylo)
+  bin_key <- function(p) {
+    if (grepl("/src_cache/", p, fixed = TRUE)) return(basename(sub("/src_cache/.*", "", p)))
+    basename(p)
+  }
+  bins <- data.frame(component = unname(vapply(dll_paths, bin_key, "")), path = unname(dll_paths),
+                     sha256 = unname(vapply(dll_paths, function(p) digest::digest(file = p, algo = "sha256"), "")))
+  fwrite(bins, file.path(args$profdir, "fixed_binaries.tsv"), sep = "\t")
+  verify <- function(actual, expected) {
+    expected <- fread(expected)
+    stopifnot(!anyDuplicated(actual$component), !anyDuplicated(expected$component),
+              setequal(actual$component, expected$component),
+              identical(actual$sha256, expected$sha256[match(actual$component, expected$component)]))
+  }
+  verify(bins, file.path(dirname(ccphylo), "binaries.tsv"))
+  funcs <- list(perform_nni = sc$perform_nni, sparse_post = orig_post, nj = ape::nj,
+                c1 = ns$approx_theta_post, agh40 = hahmmr::l_lnpois, reuse = fit)
+  signatures <- data.frame(component = names(funcs), sha256 = unname(vapply(funcs, fn_hash, "")),
+                           namespace_nni = getNamespaceInfo(sc, "path"))
+  fwrite(signatures, file.path(args$profdir, "fixed_functions.tsv"), sep = "\t")
+  verify(signatures, file.path(fixed_dir, "functions.tsv"))
+}
 cells <- readLines(args$cells)
 cells <- cells[nzchar(cells)]
 count_mat <- readRDS(args$count_rds)
@@ -94,6 +140,7 @@ qc <- data.frame(
   n_overlap = overlap,
   has_cM = "cM" %in% names(df_allele),
   backend = args$backend,
+  pln_fit = args$pln_fit,
   plot = do_plot,
   ncores = args$ncores,
   seed = args$seed,
@@ -129,6 +176,14 @@ nb <- run_numbat(
 )
 elapsed <- proc.time() - t0
 write_stage("run_numbat_end")
+if (identical(args$pln_fit, "reuse")) summarize_pln_reuse(fit_audit)
+if (exists("expected_nni", inherits = FALSE)) {
+  handoff <- fread(file.path(args$profdir, "fixed_handoff.tsv"))
+  counts <- fread(fit_summary)
+  stopifnot(nrow(handoff) == 2L, all(handoff$parent_pid != handoff$export_pid),
+            all(handoff$dnj_exit == 0L), counts$reuse_integrals > 0,
+            counts$reference_error_attempts == 0, counts$reference_input_attempts == 0)
+}
 saveRDS(nb, file.path(args$outdir, "numbat_result.rds"))
 fwrite(data.frame(
   user_sec = unname(elapsed[["user.self"]]),
@@ -140,6 +195,7 @@ fwrite(data.frame(
   plot = do_plot,
   seed = args$seed,
   backend = args$backend,
+  pln_fit = args$pln_fit,
   n_cells = qc$n_cells
 ), file.path(args$profdir, "proc_time.tsv"), sep = "\t")
 writeLines(list.files(args$outdir, recursive = TRUE), file.path(args$profdir, "output_files.txt"))

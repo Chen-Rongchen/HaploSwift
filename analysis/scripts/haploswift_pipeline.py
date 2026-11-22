@@ -284,8 +284,10 @@ class Pipeline:
                         break
             if not cells_file:
                 return None, "infer requires a cell barcode file"
+            fixed = c.get("engine") == "fixed_v02"
+            entry = "analysis/patches/fixed_v02/entry.R" if fixed else "analysis/scripts/run_scale_pln.R"
             return {
-                "cmd": pixi.split() + [os.path.join(ROOT, "analysis/scripts/run_scale_pln.R"),
+                "cmd": pixi.split() + [os.path.join(ROOT, entry),
                                        "--cells", cells_file,
                                        "--count_rds", count_rds,
                                        "--allele_rds", allele_rds,
@@ -294,7 +296,8 @@ class Pipeline:
                                        "--ncores", str(c["threads"]),
                                        "--seed", str(c.get("seed", 1)),
                                        "--plot", "FALSE",
-                                       "--backend", c.get("hmm_backend", "c1")],
+                                       "--backend", c.get("hmm_backend", "c1"),
+                                       "--pln_fit", c.get("pln_fit", "reference")],
                 "env": {**os.environ, "HAPLOSWIFT_ROOT": ROOT},
                 "outputs": [os.path.join(od, "numbat", "clone_post_2.tsv")],
             }, None
@@ -374,6 +377,11 @@ class Pipeline:
         missing = [o for o in spec["outputs"] if not (os.path.exists(o) and os.path.getsize(o) > 0)]
         from haploswift_checkpoint import invalidate, reusable, write_marker
         checkpoint_config = self.cfg | spec.get("checkpoint_inputs", {})
+        if stage == "infer" and self.cfg.get("engine") == "fixed_v02":
+            for subdir in ("numbat", "profile"):
+                path = os.path.join(self.outdir, subdir)
+                if os.path.isdir(path) and os.listdir(path):
+                    raise ValueError("固定引擎预检和正式对照需要全新的输出目录")
         signed = reusable(self.outdir, stage, checkpoint_config, spec["outputs"])
         if not missing and signed and not self.force and not spec.get("force"):
             log(f"{stage}: SKIP (outputs and signature match)")

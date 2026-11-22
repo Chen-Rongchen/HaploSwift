@@ -49,6 +49,14 @@ def compile_config(public):
         raise ValueError(f"unsupported input mode: {mode}")
     if mode == "fastq" and inputs.get("chemistry") != "10x_3pv2":
         raise ValueError("FASTQ input requires 10x_3pv2 chemistry")
+    engine = public.get("engine", "standard")
+    if engine not in ("standard", "fixed_v02"):
+        raise ValueError("未知推断引擎")
+    pln_fit = public.get("pln_fit", "reuse" if engine == "fixed_v02" else "reference")
+    if engine == "fixed_v02" and (pln_fit != "reuse" or public.get("hmm_backend", "c1") != "c1"):
+        raise ValueError("固定引擎要求 C1 与 PLN 积分复用")
+    if pln_fit not in ("reference", "reuse"):
+        raise ValueError("pln_fit 必须为 reference 或 reuse")
     reference = public.get("reference", {})
     resources = public.get("resources", {})
     output = public.get("output", {})
@@ -58,6 +66,8 @@ def compile_config(public):
         # the same identity under the name the manifest and figures use
         "sample_id": public["sample_id"],
         "threads": public.get("threads", resources.get("threads", 16)),
+        "pln_fit": pln_fit,
+        "engine": engine,
         "seed": public.get("seed", 1),
         "outdir": output["directory"],
         "genome": reference.get("genome", "hg38").replace("GRCh38", "hg38"),
@@ -86,7 +96,7 @@ def compile_config(public):
         compiled.update(count_rds=inputs["count_rds"], allele_rds=inputs["allele_rds"],
                         cells=inputs["cells"])
     known = {"sample_id", "input", "reference", "resources", "output",
-             "barcodes", "binaries", "threads", "seed", "hmm_backend"}
+             "barcodes", "binaries", "threads", "seed", "hmm_backend", "pln_fit", "engine"}
     unknown = sorted(set(public) - known)
     if unknown:
         raise ValueError(f"unknown top-level config keys: {', '.join(unknown)}")
