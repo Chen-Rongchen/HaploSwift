@@ -143,7 +143,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
-          tagged_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null || true)
+          tagged_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" --jq ".[] | select(.ref == \"refs/tags/$RELEASE_TAG\") | .object.sha")
           if [[ -z "$tagged_sha" ]]; then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -X POST \
               -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA"
