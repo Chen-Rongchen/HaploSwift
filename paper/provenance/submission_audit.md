@@ -75,4 +75,4 @@ git diff --exit-code HEAD -- \
 
 在全新 Linux x86-64 Pixi 环境中，从已校验的下载文件运行当前 `example-atc2`。两轮科学回归、交付包校验和六个图件全部通过。最终 manifest 记录 `optimized`、内部实现 `fixed_v02`、HaploSwift `0.2.7` 和 Numbat `1.5.2`。两份锁文件均通过一致性检查。正式图源与归档的 22 臂性能记录一致，四个 Melanoma 规模都已有两轮数据。
 
-GitHub 的 Verify 工作流为提交与 PR 运行轻量检查。维护者可从 `main` 手动启动发布验收。当 `draft_release` 为真时，工作流通过后以已验收的提交创建 GitHub Release 草稿，纳入图件包、ATC2 预览和校验清单。发布说明见 [0.2.7 Release notes](release_notes.md)。
+GitHub 的 Verify 工作流为提交与 PR 运行轻量检查。维护者可手动启动发布验收，也可在 `main` 以 `release: ` 开头的提交标题触发。显式触发草稿时，工作流通过后以已验收的提交创建 GitHub Release 草稿和版本标签，纳入图件包、ATC2 预览和校验清单。发布说明见 [0.2.7 Release notes](release_notes.md)。
