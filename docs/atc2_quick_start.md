@@ -1,6 +1,6 @@
 # ATC2 快速上手
 
-ATC2 是一个 173 细胞的 CNV 阳性示例。从项目根目录执行以下命令。环境为 Linux x86-64，需要 [Pixi](https://pixi.sh/) 和系统工具 `bash`、`curl`、`tar`、`unzip` 和 `sha256sum`。
+ATC2 是一个 173 细胞的 CNV 阳性示例。从项目根目录执行以下命令。环境为 Linux x86-64，需要 [Pixi](https://pixi.sh/) 和系统工具 `bash`、`curl`、`tar`、`unzip`、`patch` 和 `sha256sum`。
 
 ```bash
 pixi install
@@ -14,8 +14,7 @@ pixi run example-atc2
 bash examples/ATC2/fetch.sh
 pixi run bash analysis/scripts/install_optimized.sh
 pixi run Rscript --vanilla examples/ATC2/prepare.R
-pixi run haploswift infer --config examples/ATC2/infer.yaml
-pixi run bash examples/ATC2/figures.sh
+pixi run haploswift run --config examples/ATC2/infer.yaml
 pixi run verify-atc2
 ```
 
@@ -34,3 +33,5 @@ pixi run verify-atc2
 | `package/run/manifest.json` | 运行状态与产物校验值 |
 
 全新 Pixi 环境的验收生成 31 个共识区段和 3,979 条最终逐细胞区段状态，两轮均恢复了冻结参照的分类及克隆成员关系。`verify.R` 检查标签置换不变的克隆分区、两轮细胞树的 173 个叶标签、chr1:826206–248916897 缺失与图件签名。示例以可读的科学结果和完整交付为验收标准。
+
+[英文图文教程](quickstart.md)提供 ATC2 的真实共识区段预览、判读和资源测量。

@@ -1,6 +1,6 @@
 # HaploSwift 论文图件
 
-从项目根目录安装锁定环境并重绘英文 PDF。所有图均为 180 mm 宽。绘图只读取随附 TSV。独立 ZIP 使用同一 GitHub 审阅分支的 `pixi.toml` 和 `pixi.lock`，可将解压内容放入检出的 `paper/figures/` 再运行以下命令。
+从项目根目录安装锁定环境并重绘英文 PDF。所有图均为 180 mm 宽。绘图只读取随附 TSV。当前图源包含 TNBC1 五对、SNU601 三对、Melanoma 10K 三对，以及 2.5K、5K、7.5K 各一对的规模验证。独立 ZIP 使用同一 GitHub 审阅分支的 `pixi.toml` 和 `pixi.lock`，可将解压内容放入检出的 `paper/figures/` 再运行以下命令。
 
 ```bash
 pixi install
@@ -19,3 +19,5 @@ pixi run plot-paper
 | Fig. S4 | DNA 全集、严格多数与共同窗口的分母，按染色体的保留比例及筛选前后类别组成。 |
 
 图源在 `source/`，各数据表用制表符分隔。从已保存的实验原始归档重新整理这些表时，在项目根目录运行 `pixi run Rscript --vanilla paper/figures/prepare.R`。该步骤需要另行获取原始实验归档和可靠性审查表。下载图包的读者可以直接从随包图源重绘。归档路径均以仓库根目录为基准。性能比较使用的是完整推断时间，绘图耗时单独计算。
+
+[正式 Benchmark 记录](../benchmarks/README.md)列出逐臂数据、调度表和冻结输入校验值。

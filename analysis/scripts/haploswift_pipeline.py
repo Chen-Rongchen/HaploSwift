@@ -3,11 +3,13 @@
 import argparse
 import json
 import os
+import re
 import resource
 import shutil
 import subprocess
 import sys
 import time
+import tomllib
 from datetime import datetime
 
 def _find_root():
@@ -323,6 +325,8 @@ class Pipeline:
             }, None
 
         if stage == "export":
+            from haploswift_checkpoint import marker_path
+
             count_rds, allele_rds = self.inference_inputs()
             pkg = c.get("export_dir") or os.path.join(od, "package")
             exp_dir = c.get("expression_dir", "")
@@ -342,6 +346,9 @@ class Pipeline:
                 cmd.extend(["--expression-dir", exp_dir])
             if allele_rds:
                 cmd.extend(["--allele-rds-copy", allele_rds])
+            marker = marker_path(od, "infer")
+            if marker.is_file():
+                cmd.extend(["--inference-checkpoint", str(marker)])
             cmd.extend(["--outdir", pkg])
             return {"cmd": cmd,
                     "checkpoint_inputs": {"count_rds": count_rds, "allele_rds": allele_rds},
@@ -427,6 +434,20 @@ class Pipeline:
         stage_dir = os.path.join(self.outdir, "logs", stage)
         os.makedirs(stage_dir, exist_ok=True)
         logf = open(os.path.join(stage_dir, "run.log"), "w")
+        inference = None
+        if stage == "infer":
+            implementation = self.cfg.get("engine", "standard")
+            with open(os.path.join(ROOT, "pixi.toml"), "rb") as manifest:
+                version = tomllib.load(manifest)["workspace"]["version"]
+            inference = {
+                "engine": "optimized" if implementation == "fixed_v02" else "standard",
+                "implementation": implementation,
+                "haploswift_version": version,
+            }
+            if implementation == "fixed_v02":
+                inference["numbat_version"] = "1.5.2"
+            logf.write(f"HaploSwift inference {json.dumps(inference)}\n")
+            logf.flush()
 
         r0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         t0 = time.time()
@@ -482,7 +503,14 @@ class Pipeline:
         elif rc == 0:
             status = "ok"
             note = ""
-            write_marker(self.outdir, stage, checkpoint_config, spec["outputs"])
+            if inference and "numbat_version" not in inference:
+                from pathlib import Path
+
+                session = Path(self.outdir, "profile", "sessionInfo.txt").read_text()
+                match = re.search(r"\bnumbat_([\w.\-]+)", session)
+                if match:
+                    inference["numbat_version"] = match[1]
+            write_marker(self.outdir, stage, checkpoint_config, spec["outputs"], inference)
         else:
             status = f"FAILED(rc={rc})"
             note = ""

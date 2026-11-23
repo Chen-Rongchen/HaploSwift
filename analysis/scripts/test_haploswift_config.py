@@ -13,11 +13,12 @@ class PublicConfigTest(unittest.TestCase):
         return parse_simple_yaml(path.read_text())
 
     def test_optimized_examples_compile(self):
-        for filename, mode in (("snu601.yaml", "fastq"), ("bam.yaml", "bam"),
-                               ("infer.yaml", "infer")):
-            with self.subTest(filename=filename):
-                cfg = compile_config(self.example(filename))
-                self.assertEqual(cfg["input_mode"], mode)
+        root = Path(ROOT)
+        examples = sorted((root / "configs" / "examples").glob("*.yaml"))
+        examples += sorted((root / "examples").rglob("*.yaml"))
+        for path in examples:
+            with self.subTest(filename=path.relative_to(root)):
+                cfg = compile_config(parse_simple_yaml(path.read_text()))
                 self.assertEqual(cfg["engine"], "fixed_v02")
                 self.assertEqual(cfg["pln_fit"], "reuse")
 
