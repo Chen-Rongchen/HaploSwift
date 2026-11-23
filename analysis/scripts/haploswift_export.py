@@ -363,11 +363,6 @@ def export_public(args):
         "h5ad": "not_written_optional",
         "artifacts": artifacts,
     }
-    checkpoint = getattr(args, "inference_checkpoint", None)
-    if checkpoint:
-        inference = json.loads(Path(checkpoint).read_text()).get("inference")
-        if inference:
-            manifest["inference"] = inference
     (out / "run").mkdir(parents=True, exist_ok=True)
     (out / "qc").mkdir(parents=True, exist_ok=True)
     (out / "run" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -398,7 +393,6 @@ def add_export_arguments(parser):
     parser.add_argument("--allele-rds-copy",
                         help="phased allele table to copy into the public package")
     parser.add_argument("--sample-status", default="SUCCESS")
-    parser.add_argument("--inference-checkpoint", help="HaploSwift inference checkpoint from the same run")
     parser.add_argument("--outdir", required=True)
 
 

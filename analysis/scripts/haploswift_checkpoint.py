@@ -38,10 +38,6 @@ DOWNSTREAM = {
 
 def signature(stage, config):
     payload = {key: config.get(key) for key in STAGE_KEYS[stage]}
-    if stage == "pileup" and "bam_inputs" in config:
-        payload["bam_inputs"] = config["bam_inputs"]
-    if stage == "convert" and "expression_input" in config:
-        payload["expression_input"] = config["expression_input"]
     # v0.1.1 的原始拟合签名没有此键，沿用旧签名可恢复历史交付。
     if stage == "infer" and config.get("pln_fit", "reference") != "reference":
         payload["pln_fit"] = config["pln_fit"]
@@ -55,17 +51,14 @@ def marker_path(outdir, stage):
     return Path(outdir) / "checkpoints" / f"{stage}.json"
 
 
-def write_marker(outdir, stage, config, outputs, inference=None):
+def write_marker(outdir, stage, config, outputs):
     path = marker_path(outdir, stage)
     path.parent.mkdir(parents=True, exist_ok=True)
-    marker = {
+    path.write_text(json.dumps({
         "stage": stage,
         "signature": signature(stage, config),
         "outputs": [str(item) for item in outputs],
-    }
-    if inference:
-        marker["inference"] = inference
-    path.write_text(json.dumps(marker, indent=2) + "\n")
+    }, indent=2) + "\n")
 
 
 def reusable(outdir, stage, config, outputs):

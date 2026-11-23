@@ -27,7 +27,6 @@ Third-party notices
 HaploSwift orchestrates and builds on third-party software installed via Pixi:
 
 - Numbat (MIT) - https://github.com/kharchenkolab/numbat
-- scistreer 1.2.0 (GPL-3) - https://cran.r-project.org/package=scistreer
 - STAR / STARsolo (MIT) - https://github.com/alexdobin/STAR
 - cellsnp-lite (MIT) - https://github.com/single-cell-genetics/cellsnp-lite
 - Eagle2 (GPL-3.0) - https://github.com/poruloh/Eagle
@@ -37,9 +36,7 @@ Eagle2 is GPL-3.0. HaploSwift invokes it as a separate executable and does not
 link against or redistribute its source. Distributors who bundle Eagle2 must
 comply with GPL-3.0 for that component.
 
-基于 Numbat 修改的辅助代码沿用 Numbat 的 MIT 许可。
-analysis/patches/nni_branch_lengths/scistreer-1.2.0.patch 修改 GPL-3 许可的
-scistreer 1.2.0 源码，该补丁和修补后的 scistreer 适用 GPL-3。
-许可正文及上游源码身份见该目录的 COPYING 和 provenance.tsv。
+Patched Numbat helpers in analysis/patches/ are derived from Numbat (MIT) and
+are available under the MIT License above.
 
 Copyright (c) 2022 Teng Gao

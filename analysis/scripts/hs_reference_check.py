@@ -39,8 +39,6 @@ def check_reference_consistency(cfg):
         hit = bam_by.get(key)
         if hit is None or hit[1] != length:
             bad.append(f"{chrom}:{length} vs BAM {hit}")
-        elif cfg.get("input_mode") == "bam" and key in AUTOSOMES and hit[0] != chrom:
-            return f"BAM 与 SNP VCF 的染色体名称必须一致：{hit[0]} / {chrom}"
         if len(bad) >= 3:
             break
     if bad:

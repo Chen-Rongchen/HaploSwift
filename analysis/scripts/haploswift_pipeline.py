@@ -3,13 +3,11 @@
 import argparse
 import json
 import os
-import re
 import resource
 import shutil
 import subprocess
 import sys
 import time
-import tomllib
 from datetime import datetime
 
 def _find_root():
@@ -96,11 +94,6 @@ def resolve_star(cfg):
     if found:
         return found
     return ""
-
-
-def file_state(path):
-    info = os.stat(path)
-    return path, info.st_size, info.st_mtime_ns
 
 
 def seed_from(src, dst, label):
@@ -215,18 +208,6 @@ class Pipeline:
             }, None
 
         if stage == "pileup":
-            inputs = {}
-            if c.get("input_mode") == "bam":
-                paths = [c["bam"], c["barcodes"], c["expression_rds"]]
-                missing = [path for path in paths if not os.path.isfile(path)]
-                if missing:
-                    return None, f"BAM 入口找不到输入文件：{', '.join(missing)}"
-                stem = os.path.splitext(c["bam"])[0]
-                index = next((p for p in (c["bam"] + ".bai", stem + ".bai", c["bam"] + ".csi", stem + ".csi")
-                              if os.path.isfile(p)), None)
-                if index is None:
-                    return None, "BAM 入口需要与 BAM 同目录的 BAI 或 CSI 索引"
-                inputs["bam_inputs"] = [file_state(path) for path in (c["bam"], index, c["barcodes"])]
             out = os.path.join(od, "pileup")
             os.makedirs(os.path.join(out, self.label), exist_ok=True)
             from hs_reference_check import check_reference_consistency
@@ -241,7 +222,6 @@ class Pipeline:
                         "--minMAF", "0", "--minCOUNT", "2",
                         "--UMItag", c.get("umitag", "UB"),
                         "--cellTAG", c.get("celltag", "CB")],
-                "checkpoint_inputs": inputs,
                 "outputs": [os.path.join(out, self.label, "cellSNP.base.vcf"),
                             os.path.join(out, self.label, "cellSNP.tag.AD.mtx"),
                             os.path.join(out, self.label, "cellSNP.tag.DP.mtx")],
@@ -279,15 +259,13 @@ class Pipeline:
             allele_out = os.path.join(od, "inputs", "df_allele.rds")
             solo = c.get("starsolo_outdir", "")
             allele_tsv = os.path.join(od, f"{self.label}_allele_counts.tsv.gz")
-            bam_cells = [c["cells"]] if c.get("input_mode") == "bam" else []
-            inputs = {"expression_input": file_state(c["expression_rds"])} if bam_cells else {}
             return {
                 "cmd": pixi.split() + [
                     os.path.join(ROOT, "analysis/scripts/hs_convert.R"),
                     self.label, od, solo, allele_tsv, count_out, allele_out,
-                    c.get("gtf", ""), c.get("expression_rds", ""), *bam_cells],
+                    c.get("gtf", ""), c.get("expression_rds", "")],
                 "outputs": [count_out, allele_out],
-                "checkpoint_inputs": inputs,
+                "extra": {"count_rds": count_out, "allele_rds": allele_out},
             }, None
 
         if stage == "infer":
@@ -325,13 +303,10 @@ class Pipeline:
             }, None
 
         if stage == "export":
-            from haploswift_checkpoint import marker_path
-
             count_rds, allele_rds = self.inference_inputs()
             pkg = c.get("export_dir") or os.path.join(od, "package")
-            exp_dir = c.get("expression_dir", "")
-            if not exp_dir and c.get("input_mode") not in {"bam", "infer"}:
-                exp_dir = os.path.join(c["starsolo_outdir"], "Solo.out", "Gene", "filtered")
+            exp_dir = c.get("expression_dir") or os.path.join(
+                c.get("starsolo_outdir", ""), "Solo.out", "Gene", "filtered")
             nb = os.path.join(od, "numbat")
             cmd = [sys.executable, os.path.join(ROOT, "analysis/scripts/haploswift_export.py"),
                    "--sample-id", c.get("label", "sample"),
@@ -341,14 +316,10 @@ class Pipeline:
                    "--joint-post", os.path.join(nb, "joint_post_2.tsv"),
                    "--clone-tree", os.path.join(nb, "tree_final_2.rds"),
                    "--count-rds", count_rds,
-                   "--allele-rds", allele_rds]
-            if exp_dir:
-                cmd.extend(["--expression-dir", exp_dir])
+                   "--allele-rds", allele_rds,
+                   "--expression-dir", exp_dir]
             if allele_rds:
                 cmd.extend(["--allele-rds-copy", allele_rds])
-            marker = marker_path(od, "infer")
-            if marker.is_file():
-                cmd.extend(["--inference-checkpoint", str(marker)])
             cmd.extend(["--outdir", pkg])
             return {"cmd": cmd,
                     "checkpoint_inputs": {"count_rds": count_rds, "allele_rds": allele_rds},
@@ -406,6 +377,11 @@ class Pipeline:
         missing = [o for o in spec["outputs"] if not (os.path.exists(o) and os.path.getsize(o) > 0)]
         from haploswift_checkpoint import invalidate, reusable, write_marker
         checkpoint_config = self.cfg | spec.get("checkpoint_inputs", {})
+        if stage == "infer" and self.cfg.get("engine") == "fixed_v02":
+            for subdir in ("numbat", "profile"):
+                path = os.path.join(self.outdir, subdir)
+                if os.path.isdir(path) and os.listdir(path):
+                    raise ValueError("固定引擎预检和正式对照需要全新的输出目录")
         signed = reusable(self.outdir, stage, checkpoint_config, spec["outputs"])
         if not missing and signed and not self.force and not spec.get("force"):
             log(f"{stage}: SKIP (outputs and signature match)")
@@ -415,11 +391,6 @@ class Pipeline:
         if self.dry:
             log(f"{stage}: would run -> {' '.join(spec['cmd'][:6])} ...")
             return True
-        if stage == "infer" and self.cfg.get("engine") == "fixed_v02":
-            for subdir in ("numbat", "profile"):
-                path = os.path.join(self.outdir, subdir)
-                if os.path.isdir(path) and os.listdir(path):
-                    raise ValueError("固定引擎重新推断需要全新的输出目录")
 
         invalidate(self.outdir, stage)
 
@@ -434,20 +405,6 @@ class Pipeline:
         stage_dir = os.path.join(self.outdir, "logs", stage)
         os.makedirs(stage_dir, exist_ok=True)
         logf = open(os.path.join(stage_dir, "run.log"), "w")
-        inference = None
-        if stage == "infer":
-            implementation = self.cfg.get("engine", "standard")
-            with open(os.path.join(ROOT, "pixi.toml"), "rb") as manifest:
-                version = tomllib.load(manifest)["workspace"]["version"]
-            inference = {
-                "engine": "optimized" if implementation == "fixed_v02" else "standard",
-                "implementation": implementation,
-                "haploswift_version": version,
-            }
-            if implementation == "fixed_v02":
-                inference["numbat_version"] = "1.5.2"
-            logf.write(f"HaploSwift inference {json.dumps(inference)}\n")
-            logf.flush()
 
         r0 = resource.getrusage(resource.RUSAGE_CHILDREN)
         t0 = time.time()
@@ -503,14 +460,7 @@ class Pipeline:
         elif rc == 0:
             status = "ok"
             note = ""
-            if inference and "numbat_version" not in inference:
-                from pathlib import Path
-
-                session = Path(self.outdir, "profile", "sessionInfo.txt").read_text()
-                match = re.search(r"\bnumbat_([\w.\-]+)", session)
-                if match:
-                    inference["numbat_version"] = match[1]
-            write_marker(self.outdir, stage, checkpoint_config, spec["outputs"], inference)
+            write_marker(self.outdir, stage, checkpoint_config, spec["outputs"])
         else:
             status = f"FAILED(rc={rc})"
             note = ""
@@ -534,10 +484,7 @@ class Pipeline:
 
     def run(self):
         started = time.time()
-        first = {"bam": "pileup", "infer": "infer"}.get(self.cfg.get("input_mode"), "starsolo")
-        targets = STAGES[STAGES.index(first):]
-        if self.only:
-            targets = [stage for stage in targets if stage in self.only]
+        targets = STAGES if not self.only else [s for s in STAGES if s in self.only]
         for st in targets:
             ok = self.run_stage(st)
             if not ok:

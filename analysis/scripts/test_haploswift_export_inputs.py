@@ -2,19 +2,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from haploswift_checkpoint import marker_path, signature, write_marker
+from haploswift_checkpoint import signature
 from haploswift_pipeline import Pipeline
 
 
 class ExportInputsTest(unittest.TestCase):
-    def test_export_references_the_inference_checkpoint(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            pipeline = Pipeline({"outdir": tmp, "label": "sample", "input_mode": "infer"})
-            write_marker(tmp, "infer", pipeline.cfg, [], {"engine": "optimized"})
-            cmd = pipeline.spec("export")[0]["cmd"]
-            self.assertEqual(cmd[cmd.index("--inference-checkpoint") + 1],
-                             str(marker_path(tmp, "infer")))
-
     def test_resume_uses_converted_inputs_and_refreshes_old_export(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

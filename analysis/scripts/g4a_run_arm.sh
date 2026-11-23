@@ -71,7 +71,7 @@ cd "$ROOT"
 START=$(date +%s)
 
 /usr/bin/time -v -o "$BASE/time_v.txt" \
-  pixi run Rscript analysis/scripts/run_scale_pln.R \
+  pixi run --locked Rscript analysis/scripts/run_scale_pln.R \
     --cells "$CELLS" \
     --count_rds "$COUNT_RDS" \
     --allele_rds "$ALLELE_RDS" \
@@ -84,7 +84,7 @@ START=$(date +%s)
   > "$LOGDIR/run.log" 2> "$LOGDIR/run.err" &
 RUNPID=$!
 
-pixi run python analysis/scripts/hs_pss_sampler.py \
+pixi run --locked python analysis/scripts/hs_pss_sampler.py \
   --root-pid "$RUNPID" --interval 5 \
   --out "$PSS" --stop-pid "$RUNPID" \
   > "$LOGDIR/sampler.err" 2>&1 &

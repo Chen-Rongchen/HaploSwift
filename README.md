@@ -1,39 +1,48 @@
 # HaploSwift
 
-[中文说明](README.zh-CN.md) · [Changelog](CHANGELOG.md)
+HaploSwift turns paired single-cell RNA-seq FASTQs into copy-number profiles,
+clone assignments and figures. It runs STARsolo, cellsnp-lite and Eagle2,
+then uses an optimized Numbat inference engine.
 
-HaploSwift is a Numbat-based engine for haplotype-aware copy-number inference from single-cell RNA-seq. It delivers CNV profiles, cell classifications, clone assignments and cell trees. In paired benchmarks on three datasets, HaploSwift reduced inference wall time and peak process-tree memory. [Benchmark results and scope](docs/benchmark.md)
+## Install
 
-HaploSwift runs on Linux x86-64. Start with expression and phased allele counts, a coordinate-sorted indexed BAM with matching expression counts, or paired 10x Chromium 3′ v2 FASTQs.
-
-## Quick start
-
-Install [Pixi and the system tools](docs/installation.md), then run the 173-cell ATC2 example.
+On Linux x86-64 with [Pixi](https://pixi.sh/):
 
 ```bash
 git clone https://github.com/Chen-Rongchen/HaploSwift.git
 cd HaploSwift
-pixi install
-pixi run smoke
-pixi run example-atc2
+pixi install --locked
 ```
 
-The example downloads the inputs, builds the optimized backend, completes two inference rounds, renders the figures and checks the scientific outputs. Results are written to `results/ATC2_example/`. [ATC2 tutorial with an example result](docs/quickstart.md)
+If Pixi skips the Bioconductor post-link step, follow the
+[annotation data setup](docs/reproducibility.md#install-annotation-data).
 
-## Run your own sample
+## Run
 
-| Starting point | Command | Configuration |
-| --- | --- | --- |
-| Expression RDS, phased allele RDS and cell barcodes | `haploswift infer` | [Prepared inputs](configs/examples/infer.yaml) |
-| Indexed BAM, expression RDS and matching barcodes | `haploswift run` | [BAM input](configs/examples/bam.yaml) |
-| Paired 10x 3′ v2 FASTQs | `haploswift run` | [FASTQ input](configs/examples/snu601.yaml) |
+```bash
+mkdir -p configs/local
+cp configs/examples/snu601.yaml configs/local/sample.yaml
+# Edit the input, reference and output paths in configs/local/sample.yaml.
+pixi run --locked haploswift run --config configs/local/sample.yaml
+```
 
-Use `pixi run haploswift` to invoke the CLI. The examples explicitly select `engine: optimized`. [Installation](docs/installation.md) · [Input formats](docs/inputs.md) · [Commands](docs/commands.md) · [Output files](docs/outputs.md) · [Troubleshooting](docs/troubleshooting.md)
+The FASTQ workflow supports 10x Chromium 3′ v2. Run from the repository root.
+See [reference setup and the SNU-601 benchmark](docs/reproducibility.md) for
+the reference files and an example you can reproduce.
 
-## Reproduce results
+If you already have a count matrix and phased Numbat allele counts, use
+`infer` with [the RDS example](configs/examples/infer.yaml). Use
+`pixi run --locked haploswift --help` to see the commands.
 
-- `pixi run test` checks public configurations and Python unit tests.
-- `pixi run test-native` runs the PLN integral-reuse regression.
-- `pixi run plot-paper` redraws the paper figures from the checked-in source tables. [Figure sources](paper/figures/README.md)
-- The [benchmark record](paper/benchmarks/README.md) lists the frozen engine, input hashes, schedules and measurement tables.
-- [Release verification](paper/provenance/submission_audit.md#正式-release-的锁文件检查) checks both Pixi lock files and the validated backend. Cite HaploSwift and Numbat using [CITATION.cff](CITATION.cff).
+## Results
+
+After a positive FASTQ run, find the tables, figures and checksum manifest
+under `package/` in the configured output directory. Use
+`cnv/cell_segment_final.tsv.gz` for per-cell hard calls. Cells without phased
+allele records are marked `NOT_EVALUATED`.
+
+可选的逐细胞 PLN 拟合加速配置与回退行为见[版本记录](docs/CHANGELOG.md)。
+
+See the [v0.1.1 release notes](CHANGELOG.md) for the FASTQ export fix and its validation.
+
+[Changelog](CHANGELOG.md) · [Citation](CITATION.cff) · [License](LICENSE)
