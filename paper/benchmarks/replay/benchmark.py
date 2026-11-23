@@ -126,10 +126,17 @@ def summarize(runs, archive):
     formal = archive / "formal"
     extension = archive / "tnbc1_extension"
     original = runs[:18]
-    _, three = results(original, dict.fromkeys(SIZES, 3))
+    initial_pairs, three = results(original, dict.fromkeys(SIZES, 3))
+    cv_fields = ("official_wall_cv", "official_pss_cv", "fixed_wall_cv", "fixed_pss_cv")
+    initial_fields = ("sample", "median_speedup", "median_pss_reduction", "median_cgroup_reduction", *cv_fields)
+    initial = []
+    for row in three:
+        speedups = [pair["speedup"] for pair in initial_pairs if pair["sample"] == row["sample"]]
+        extend_to_five = max(row[key] for key in cv_fields) > 0.05 or min(speedups) < 1 < max(speedups)
+        initial.append(dict({key: row[key] for key in initial_fields}, extend_to_five=extend_to_five))
     pairs, final = results(runs, {"TNBC1": 5, "SNU601": 3, "Melanoma_10K": 3})
     table(formal / "summary.tsv", original)
-    table(formal / "three_pair_results.tsv", three)
+    table(formal / "three_pair_results.tsv", initial)
     table(extension / "summary.tsv", runs)
     table(extension / "final_results.tsv", final)
     table(extension / "pair_effects.tsv", pairs)
