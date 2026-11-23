@@ -9,3 +9,5 @@ cells	pair	method	complete	wall_s	peak_pss_gib	cgroup_peak_gb	peak_round	peak_pr
 2500	1	fixed	TRUE	536.910213975236	13.6518335342407	15.062478848	1	Evaluating CNV per cell ..
 5000	1	fixed	TRUE	993.406939040869	23.5153369903565	25.978462208	2	Evaluating CNV per cell ..
 5000	1	official	TRUE	2218.51884258166	33.1276502609253	36.31581184	2	Evaluating CNV per cell ..
+7500	1	official	TRUE	3823.98618640937	46.6347484588623	51.335634944	2	Evaluating CNV per cell ..
+7500	1	fixed	TRUE	1484.80144882575	28.3188486099243	31.674400768	2	Evaluating CNV per cell ..

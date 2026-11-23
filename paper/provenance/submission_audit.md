@@ -66,3 +66,13 @@ git diff --exit-code HEAD -- \
   pixi.lock \
   analysis/patches/pln_fit_reuse/toolchain/pixi.lock
 ```
+
+### 0.2.7 BAM 入口验收
+
+使用已索引的 SNU601 STARsolo BAM，从 5,854 个计数列以 seed 1 抽取 1,200 个细胞并保留原顺序。公开 `run` 从等位计数开始，完成 22 条常染色体分相，共得到 453,330 条等位记录、35,330 个 SNP，转换后的表达 RDS 与原对象一致。优化后端完成两轮推断，分别得到 43 和 38 个共识区段，最终有 1,199 个可评价细胞，另 1 个标为 `NOT_EVALUATED`。两轮树均包含 1,200 个叶标签，两次 DNJ 调用成功。交付包的所需文件、哈希及图件来源通过核查。用同一配置再次运行时，八个阶段均复用检查点，输入 BAM 与索引保持原状。
+
+### 0.2.7 ATC2 与发布流程
+
+在全新 Linux x86-64 Pixi 环境中，从已校验的下载文件运行当前 `example-atc2`。两轮科学回归、交付包校验和六个图件全部通过。最终 manifest 记录 `optimized`、内部实现 `fixed_v02`、HaploSwift `0.2.7` 和 Numbat `1.5.2`。两份锁文件均通过一致性检查。正式图源与归档的 22 臂性能记录一致，四个 Melanoma 规模都已有两轮数据。
+
+GitHub 的 Verify 工作流为提交与 PR 运行轻量检查。维护者可从 `main` 手动启动发布验收。当 `draft_release` 为真时，工作流通过后以已验收的提交创建 GitHub Release 草稿，纳入图件包、ATC2 预览和校验清单。发布说明见 [0.2.7 Release notes](release_notes.md)。

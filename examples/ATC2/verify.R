@@ -24,6 +24,10 @@ stopifnot(nrow(seg[CHROM==1 & seg_start==826206 & seg_end==248916897 & cnv_state
 m <- read_json(file.path(root,"package/run/manifest.json"),simplifyVector=TRUE)
 stopifnot(m$sample_status=="SUCCESS",isTRUE(m$table_export_complete),m$n_evaluated_cells==173L,
           isTRUE(m$delivery_complete),m$plot_status=="success")
+if (!is.null(m$inference)) {
+  stopifnot(m$inference$engine=="optimized",m$inference$implementation=="fixed_v02",
+            nzchar(m$inference$haploswift_version),m$inference$numbat_version=="1.5.2")
+}
 ff <- m$artifacts$files[startsWith(m$artifacts$files$path,"figures/"),]
 stopifnot(nrow(ff)==6, all(vapply(file.path(root,"package",ff$path),digest,"",file=TRUE,algo="sha256")==ff$sha256))
 cat("通过：173 个细胞，两轮分类与克隆分区、细胞树叶集合、chr1 缺失、完整 manifest 和六个登记图件。\n")

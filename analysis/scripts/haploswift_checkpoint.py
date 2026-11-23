@@ -55,14 +55,17 @@ def marker_path(outdir, stage):
     return Path(outdir) / "checkpoints" / f"{stage}.json"
 
 
-def write_marker(outdir, stage, config, outputs):
+def write_marker(outdir, stage, config, outputs, inference=None):
     path = marker_path(outdir, stage)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({
+    marker = {
         "stage": stage,
         "signature": signature(stage, config),
         "outputs": [str(item) for item in outputs],
-    }, indent=2) + "\n")
+    }
+    if inference:
+        marker["inference"] = inference
+    path.write_text(json.dumps(marker, indent=2) + "\n")
 
 
 def reusable(outdir, stage, config, outputs):
