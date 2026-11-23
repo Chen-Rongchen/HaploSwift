@@ -49,3 +49,20 @@ AGH40 对两套高精度参照均通过 372/372 项，PLN 复用通过 32 条冻
 | `p1_c1` | `84e15b7e186932d996fc87b644503a677dad2ea0d68fc1a4b374ce846cb84f25` |
 | `pln_fit_reuse` | `6e3def1c8c90da1559fb259f7a55e1f1fdcb1d8bafad1915421d7a8873289fd7` |
 | `ccphylo` | `eb269f5020efd601cac9b0972df421b0dc77708ce434c914250715da213f13cc` |
+
+### 正式 Release 的锁文件检查
+
+检出待发布的提交，在仓库根目录执行两项一致性检查。主环境和 PLN 编译工具链均通过后，再开始安装与科学回归验收。[Pixi 命令文档](https://pixi.prefix.dev/latest/reference/cli/pixi/lock/)
+
+```bash
+pixi lock --check &&
+  pixi lock --check --manifest-path analysis/patches/pln_fit_reuse/toolchain/pixi.toml
+```
+
+验收结束后，将两份锁文件与待发布的提交比较，确认安装和测试期间未发生变化。
+
+```bash
+git diff --exit-code HEAD -- \
+  pixi.lock \
+  analysis/patches/pln_fit_reuse/toolchain/pixi.lock
+```
