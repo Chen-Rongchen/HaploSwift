@@ -28,7 +28,10 @@ jobs:
       - run: pixi run test
 
   release-check:
-    if: github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_name == 'main' &&
+      startsWith(github.event.head_commit.message, 'release: '))
     needs: smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -90,7 +93,10 @@ jobs:
           if-no-files-found: error
 
   draft-release:
-    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'main' && inputs.draft_release
+    if: >-
+      github.ref_name == 'main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.draft_release) ||
+      (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: ')))
     needs: release-check
     runs-on: ubuntu-24.04
     permissions:
@@ -110,6 +116,12 @@ jobs:
           version="$(awk -F '"' '/^version =/ {print $2; exit}' pixi.toml)"
           grep -Fx "version: $version" CITATION.cff
           (cd release-assets && sha256sum --check SHA256SUMS)
+          tagged_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --jq .object.sha 2>/dev/null || true)
+          test -z "$tagged_sha" || test "$tagged_sha" = "$GITHUB_SHA"
           gh release create "v$version" release-assets/* \
             --draft --target "$GITHUB_SHA" --title "HaploSwift v$version" \
             --notes-file paper/provenance/release_notes.md
+          if [[ -z "$tagged_sha" ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -X POST \
+              -f "ref=refs/tags/v$version" -f "sha=$GITHUB_SHA"
+          fi
