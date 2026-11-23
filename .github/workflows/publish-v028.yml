@@ -1,0 +1,48 @@
+name: Publish HaploSwift v0.2.8
+
+on:
+  push:
+    branches: [delivery/publish-v0.2.8]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'Chen-Rongchen/HaploSwift'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERIFIED_SHA: d140cb3f1d4769a347d78abc67867148514390d4
+      VERIFIED_RUN: '45132464108'
+      RELEASE_TAG: v0.2.8
+      BENCHMARK_URL: 'https://pan.baidu.com/s/1lXGSx-FY57Zj1wLbEWUM8A?pwd=500e'
+    steps:
+      - name: Verify and publish the accepted draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY"
+          run="$endpoint/actions/runs/$VERIFIED_RUN"
+          test "$(gh api "$run" --jq .head_sha)" = "$VERIFIED_SHA"
+          test "$(gh api "$run" --jq .conclusion)" = success
+          test "$(gh api "$run/jobs" --jq '.jobs[] | select(.name == "release-check") | .conclusion')" = success
+          test "$(gh api "$endpoint/git/ref/tags/$RELEASE_TAG" --jq .object.sha)" = "$VERIFIED_SHA"
+          release_id=$(gh api "$endpoint/releases" --jq ".[] | select(.tag_name == \"$RELEASE_TAG\" and .draft) | .id")
+          test -n "$release_id"
+          assets=$(mktemp -d)
+          gh api "$endpoint/releases/$release_id/assets" --jq '.[] | [.id,.name] | @tsv' > "$assets/index"
+          test "$(wc -l < "$assets/index")" = 4
+          while IFS=$'\t' read -r id name; do
+            case "$name" in
+              ATC2_consensus_segments.png|BENCHMARK_RECORDS_SHA256SUMS|HaploSwift_manuscript_figures.zip|SHA256SUMS) ;;
+              *) exit 1 ;;
+            esac
+            gh api "$endpoint/releases/assets/$id" -H "Accept: application/octet-stream" > "$assets/$name"
+          done < "$assets/index"
+          (cd "$assets" && sha256sum --check --strict SHA256SUMS)
+          unzip -tq "$assets/HaploSwift_manuscript_figures.zip"
+          gh api "$endpoint/releases/$release_id" --jq .body > "$assets/notes"
+          printf '\n\n## Benchmark data\n\n[Download the benchmark archives and SHA-256 checksums](%s). See `docs/benchmark_replay.md` for archive layout and replay instructions.\n' "$BENCHMARK_URL" >> "$assets/notes"
+          gh api "$endpoint/releases/$release_id" -X PATCH -F draft=false -F "body=@$assets/notes" --jq '{tag_name,draft,html_url,published_at}'
