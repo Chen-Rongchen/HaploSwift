@@ -206,8 +206,11 @@ def formal(args, schedule):
         cpus = list(range(args.first_cpu, args.first_cpu + 16))
         args.execution = (source, official, cpus, args.numa, sys.executable)
         args.frozen_inputs = inputs
-        runs = [execute(item, root if i < 18 else extension, inputs, *args.execution)
-                for i, item in enumerate(schedule)]
+        runs = [execute(item, root, inputs, *args.execution) for item in schedule[:18]]
+        if args.scaling:
+            from scaling import execute_scaling
+            execute_scaling(args, schedule)
+        runs.extend(execute(item, extension, inputs, *args.execution) for item in schedule[18:])
     records = [{key: row[key] for key in FIELDS} for row in runs]
     summarize(records, archive)
 
@@ -232,12 +235,9 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         schedule = read(RECORDS / "schedule.tsv")
         formal(args, schedule)
-        if args.scaling:
-            from scaling import execute_scaling, summarize_archive
-            if args.action == "run":
-                execute_scaling(args, schedule)
-            else:
-                summarize_archive(args.archive, args.output, schedule)
+        if args.action == "summarize" and args.scaling:
+            from scaling import summarize_archive
+            summarize_archive(args.archive, args.output, schedule)
 
 
 if __name__ == "__main__":
