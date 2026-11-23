@@ -10,7 +10,7 @@ The performance comparison uses nine frozen files, one count RDS, allele RDS and
 | --- | --- | ---: |
 | TNBC1 | [Numbat example data](https://github.com/kharchenkolab/numbat/tree/stable/data) and the [source sequencing accession](https://www.ebi.ac.uk/ena/browser/view/SRR11546787) | 1,097 |
 | SNU601 | [ENA SRR10805153](https://www.ebi.ac.uk/ena/browser/view/SRR10805153), prepared with the documented STARsolo workflow | 5,854 |
-| Melanoma 10K | 10x Genomics Melanoma Next GEM dataset, fixed set of eligible barcodes | 10,000 |
+| Melanoma 10K | [10x Genomics DTC Melanoma, Next GEM Single Cell 3′ v3.1](https://www.10xgenomics.com/datasets/10k-human-dtc-melanoma-NextGEM), fixed set of eligible barcodes | 10,000 |
 
 The processed freeze includes specific conversions and selected barcodes. The upstream links identify the source studies. Match the input hashes before treating a re-created input as the exact benchmark file. The frozen RDS files and complete server artifacts have no public archive URL in this release. The figure sources, executed schedule, input manifest and measured per-arm records are included here. The SNU601 DNA comparison uses [the published group-level scWGS reference](https://doi.org/10.5281/zenodo.20260649).
 
