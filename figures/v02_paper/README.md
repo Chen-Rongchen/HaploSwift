@@ -1,11 +1,10 @@
 # HaploSwift v0.2 论文图件
 
-从项目根目录安装锁定环境，然后进入图件目录重绘英文 PDF。所有图均为 180 mm 宽。绘图只读取随附 TSV。独立 ZIP 使用同一 GitHub 审阅分支的 `pixi.toml` 和 `pixi.lock`，可将解压内容放入检出的 `figures/v02_paper/` 再运行以下命令。
+从项目根目录安装锁定环境并重绘英文 PDF。所有图均为 180 mm 宽。绘图只读取随附 TSV。独立 ZIP 使用同一 GitHub 审阅分支的 `pixi.toml` 和 `pixi.lock`，可将解压内容放入检出的 `figures/v02_paper/` 再运行以下命令。
 
 ```bash
 pixi install --locked
-cd figures/v02_paper
-pixi run --locked Rscript --vanilla draw.R
+pixi run --locked plot-paper
 ```
 
 | 图 | 读图要点 |

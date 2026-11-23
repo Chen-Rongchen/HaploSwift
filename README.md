@@ -4,25 +4,32 @@ HaploSwift 从单细胞 RNA 测序数据推断等位基因感知的拷贝数、�
 
 ## 快速上手
 
-在 Linux x86-64 安装 [Pixi](https://pixi.sh/)，从仓库根目录运行真实的 ATC2 阳性示例。
+在 Linux x86-64 安装 [Pixi](https://pixi.sh/)，从仓库根目录开始。ATC2 阳性示例使用作者提供的表达计数和分相等位计数。
 
 ```bash
 pixi install --locked
-bash examples/ATC2/fetch.sh
-pixi run --locked bash examples/ATC2/install_backend.sh
-pixi run --locked Rscript --vanilla examples/ATC2/prepare.R
-pixi run --locked haploswift infer --config examples/ATC2/infer.yaml
-pixi run --locked bash examples/ATC2/figures.sh
-pixi run --locked Rscript --vanilla examples/ATC2/verify.R
+pixi run --locked smoke
+pixi run --locked example-atc2
 ```
 
-结果写入 `results/ATC2_example/`。示例的输入来源、可重复绘图及预期结果见 [ATC2 使用手册](docs/atc2_quick_start.md)。
+结果写入 `results/ATC2_example/`。首次运行需要联网获取输入与参考文件。系统工具、输入来源及预期结果见 [ATC2 使用手册](docs/atc2_quick_start.md)。
 
 ## 其他入口
 
 - 已准备好 counts 和 phased allele counts 时，使用 `haploswift infer`，配置见 [RDS 示例](configs/examples/infer.yaml)。
-- 从 FASTQ 开始时，使用 `haploswift run`，参见 [参考文件和 SNU601 复现说明](docs/reproducibility.md)。
+- 从 10x 3′ v2 FASTQ 开始时，使用 `haploswift run`。SNU601 的 STARsolo、等位基因计数、分相及推断入口见 [完整流程说明](docs/reproducibility.md)。
 - 使用 `pixi run --locked haploswift --help` 查看命令。仓库中的命令、输入和输出均以工作目录或仓库根目录为基准。
+
+## 测试与复现
+
+| 命令 | 用途 |
+| --- | --- |
+| `pixi run --locked test` | 运行检查点、交付表和内存采样单元测试 |
+| `pixi run --locked test-native` | 用锁定的编译工具链检查 PLN 积分复用 |
+| `pixi run --locked verify-atc2` | 核对已有 ATC2 科学产物 |
+| `pixi run --locked plot-paper` | 从当前版本的图源 TSV 重绘论文图件 |
+
+主运行环境由根目录的 `pixi.lock` 锁定。PLN 复用编译器由 [工具链锁](analysis/patches/pln_fit_reuse/toolchain/pixi.lock) 单独固定。
 
 ## 论文与贡献
 
