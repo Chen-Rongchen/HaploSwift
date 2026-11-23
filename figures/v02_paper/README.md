@@ -3,8 +3,8 @@
 从项目根目录安装锁定环境并重绘英文 PDF。所有图均为 180 mm 宽。绘图只读取随附 TSV。独立 ZIP 使用同一 GitHub 审阅分支的 `pixi.toml` 和 `pixi.lock`，可将解压内容放入检出的 `figures/v02_paper/` 再运行以下命令。
 
 ```bash
-pixi install --locked
-pixi run --locked plot-paper
+pixi install
+pixi run plot-paper
 ```
 
 | 图 | 读图要点 |
@@ -18,4 +18,4 @@ pixi run --locked plot-paper
 | Fig. S3 | 第一轮 16b 事件后代交集、固定版独有后代的配对概率差，以及同一官方输入矩阵上逐事件的两棵树得分差。 |
 | Fig. S4 | DNA 全集、严格多数与共同窗口的分母，按染色体的保留比例及筛选前后类别组成。 |
 
-图源在 `source/`，各数据表用制表符分隔。从已保存的实验原始归档重新整理这些表时，在项目根目录运行 `pixi run --locked Rscript --vanilla figures/v02_paper/prepare.R`。该步骤需要已有服务器实验归档和前次可靠性审查表。下载图包的读者可以直接从随包图源重绘。归档路径均以仓库根目录为基准。性能比较使用的是完整推断时间，绘图耗时单独计算。
+图源在 `source/`，各数据表用制表符分隔。从已保存的实验原始归档重新整理这些表时，在项目根目录运行 `pixi run Rscript --vanilla figures/v02_paper/prepare.R`。该步骤需要已有服务器实验归档和前次可靠性审查表。下载图包的读者可以直接从随包图源重绘。归档路径均以仓库根目录为基准。性能比较使用的是完整推断时间，绘图耗时单独计算。

@@ -3,20 +3,20 @@
 ATC2 是一个 173 细胞的 CNV 阳性示例。从项目根目录执行以下命令。环境为 Linux x86-64，需要 [Pixi](https://pixi.sh/) 和系统工具 `bash`、`curl`、`tar`、`unzip` 和 `sha256sum`。
 
 ```bash
-pixi install --locked
-pixi run --locked smoke
-pixi run --locked example-atc2
+pixi install
+pixi run smoke
+pixi run example-atc2
 ```
 
 完整任务执行以下步骤。需要单独检查某一步时，可以运行对应命令。
 
 ```bash
 bash examples/ATC2/fetch.sh
-pixi run --locked bash examples/ATC2/install_backend.sh
-pixi run --locked Rscript --vanilla examples/ATC2/prepare.R
-pixi run --locked haploswift infer --config examples/ATC2/infer.yaml
-pixi run --locked bash examples/ATC2/figures.sh
-pixi run --locked verify-atc2
+pixi run bash examples/ATC2/install_backend.sh
+pixi run Rscript --vanilla examples/ATC2/prepare.R
+pixi run haploswift infer --config examples/ATC2/infer.yaml
+pixi run bash examples/ATC2/figures.sh
+pixi run verify-atc2
 ```
 
 `fetch.sh` 从发布方获取 Numbat 的 ATC2 表达矩阵和分相等位计数、Eagle 2.4.1 的 hg38 遗传图谱、scistreer 1.2.0 源码与 CCPhylo 0.9.2 程序包，并核对 SHA-256。各资源随脚本从原发行渠道获取。安装脚本构建本地固定后端并登记数值内核和修正版 scistreer。推断启动时核对实际加载的函数及二进制签名。

@@ -16,7 +16,7 @@ Some Pixi installations skip Conda post-link scripts. If
 curl -fL -o GenomeInfoDbData_1.2.13.tar.gz \
   https://bioconductor.org/packages/3.20/data/annotation/src/contrib/GenomeInfoDbData_1.2.13.tar.gz
 echo '8798e58b89d84d9fa6a85f2191704668  GenomeInfoDbData_1.2.13.tar.gz' | md5sum -c -
-pixi run --locked R CMD INSTALL GenomeInfoDbData_1.2.13.tar.gz
+pixi run R CMD INSTALL GenomeInfoDbData_1.2.13.tar.gz
 ```
 
 ## Prepare input
@@ -44,7 +44,7 @@ set `fasta` to the extracted 10x FASTA.
 fasta=data/reference/genome.fa
 ref=data/reference
 mkdir -p "$ref/star"
-pixi run --locked STAR --runMode genomeGenerate --runThreadN 16 \
+pixi run STAR --runMode genomeGenerate --runThreadN 16 \
   --genomeDir "$ref/star" --genomeFastaFiles "$fasta" \
   --sjdbGTFfile "$ref/genes.gtf" --sjdbOverhang 100 \
   --genomeSAindexNbases 14 --genomeChrBinNbits 18 --genomeSAsparseD 3 \
@@ -56,34 +56,34 @@ and FASTA must have matching reference alleles. The frozen site set has
 7,073,941 rows.
 
 ```bash
-pixi run --locked samtools faidx "$fasta"
+pixi run samtools faidx "$fasta"
 mkdir -p "$ref/snps"
 for chr in {1..22}; do
-  pixi run --locked bcftools view --no-version -G \
+  pixi run bcftools view --no-version -G \
     -i 'INFO/AF>=0.05 && INFO/AF<=0.95' \
     -Ou "$ref/1000G_hg38/chr${chr}.genotypes.bcf" |
-    pixi run --locked bcftools annotate --no-version -x '^INFO/AF' \
+    pixi run bcftools annotate --no-version -x '^INFO/AF' \
       -Oz -o "$ref/snps/chr${chr}.vcf.gz"
 done
-pixi run --locked bcftools concat --no-version -Oz -o "$ref/snps/sites.vcf.gz" \
+pixi run bcftools concat --no-version -Oz -o "$ref/snps/sites.vcf.gz" \
   "$ref/snps"/chr{1..22}.vcf.gz
-pixi run --locked bcftools reheader -f "$fasta.fai" \
+pixi run bcftools reheader -f "$fasta.fai" \
   -o "$ref/sites.vcf.gz" "$ref/snps/sites.vcf.gz"
-pixi run --locked bcftools index -t "$ref/sites.vcf.gz"
+pixi run bcftools index -t "$ref/sites.vcf.gz"
 ```
 
 ## Run and compare
 
 ```bash
-pixi run --locked haploswift run --config configs/examples/snu601.yaml
+pixi run haploswift run --config configs/examples/snu601.yaml
 run=results/snu601
 benchmark=results/snu601-benchmark
 for arm in A B C; do
   bash analysis/scripts/g4a_run_arm.sh "$arm" "$run" "$benchmark" || exit
-  pixi run --locked python analysis/scripts/g4a_verify_arm.py \
+  pixi run python analysis/scripts/g4a_verify_arm.py \
     "$arm" "$benchmark/g4a_$arm" || exit
 done
-pixi run --locked Rscript analysis/scripts/g4a_compare.R "$benchmark"
+pixi run Rscript analysis/scripts/g4a_compare.R "$benchmark"
 ```
 
 Each arm writes `time_v.txt`, a five-second `pss.tsv` trace, inference output

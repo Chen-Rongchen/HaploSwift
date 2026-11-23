@@ -10,4 +10,4 @@ if ! Rscript --vanilla -e 'quit(status=as.integer(!requireNamespace("GenomeInfoD
   R CMD INSTALL "$d/$annotation"
 fi
 bash analysis/patches/fixed_v02/install.sh "$d/scistreer_1.2.0.tar.gz" "$d/ccphylo"
-pixi run --locked haploswift infer --help
+python analysis/scripts/haploswift.py infer --help

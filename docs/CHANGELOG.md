@@ -1,5 +1,9 @@
 # 版本记录
 
+## 0.2.6 交付候选（2026-11-23）
+
+- 使用 Pixi 默认方式安装和运行，简化示例、测试、论文重绘和编译工具链的入口。两份依赖锁随版本提交，正式 Benchmark 结果对应冻结引擎 `036d995`。
+
 ## 0.2.5 交付候选（2026-11-23）
 
 - 增加 Pixi 安装自检、单元与原生回归测试、ATC2 阳性示例及论文重绘任务，简化 README 上手命令。影响范围为任务入口和交付文档。正式 Benchmark 使用冻结引擎 `036d995` 及原有依赖锁。
@@ -20,7 +24,7 @@
 
 - 为正式对照的公开 infer 入口增加固定执行配置。隔离安装 scistreer 1.2.0 枝长修正版，并在加载 Numbat 时核对实际导入的函数签名。沿用已验收的稀疏表示、短命子进程导出和 DNJ，记录实际内核与两轮导出。
 
-固定候选通过独立 Pixi 工作区安装。使用锁定的官方 scistreer 源码包与已验收的 CCPhylo 程序运行 `pixi run --locked bash analysis/patches/fixed_v02/install.sh 路径/scistreer_1.2.0.tar.gz 路径/ccphylo`。安装阶段预热并登记本机数值动态库。公开推断配置使用 `engine: fixed_v02`，在全新输出目录执行。运行时核对 Numbat 导入的函数及编译产物，保存导出子进程信息，回退或两轮交付缺失时退出失败。
+固定候选通过独立 Pixi 工作区安装。使用锁定的官方 scistreer 源码包与已验收的 CCPhylo 程序运行 `pixi run bash analysis/patches/fixed_v02/install.sh 路径/scistreer_1.2.0.tar.gz 路径/ccphylo`。安装阶段预热并登记本机数值动态库。公开推断配置使用 `engine: fixed_v02`，在全新输出目录执行。运行时核对 Numbat 导入的函数及编译产物，保存导出子进程信息，回退或两轮交付缺失时退出失败。
 
 ## 0.2.0 开发版（2026-11-21）
 
