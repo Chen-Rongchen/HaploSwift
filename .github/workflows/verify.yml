@@ -53,6 +53,7 @@ jobs:
           pixi lock --check --manifest-path analysis/patches/pln_fit_reuse/toolchain/pixi.toml
       - run: pixi install
       - run: pixi run test-native
+      - run: pixi run Rscript --vanilla analysis/scripts/test_inference_status.R
       - run: pixi run example-atc2
       - run: pixi run verify-atc2
       - name: Verify optimized provenance

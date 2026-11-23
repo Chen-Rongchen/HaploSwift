@@ -1,6 +1,6 @@
 # Formal benchmark reproduction record
 
-[Results and measurement definitions](../../docs/benchmark.md) · [Paper figures](../figures/README.md) · [Release validation](../provenance/submission_audit.md)
+[Results and measurement definitions](../../docs/benchmark.md) · [Paper figures](../figures/README.md) · [Release validation](../provenance/submission_audit.md) · [Replay instructions](../../docs/benchmark_replay.md)
 
 ## Inputs and versions
 
@@ -14,7 +14,7 @@ The performance comparison uses nine frozen files, one count RDS, allele RDS and
 
 The processed freeze includes specific conversions and selected barcodes. The upstream links identify the source studies. Match the input hashes before treating a re-created input as the exact benchmark file. The frozen RDS files and complete server artifacts have no public archive URL in this release. The figure sources, executed schedule, input manifest and measured per-arm records are included here. The SNU601 DNA comparison uses [the published group-level scWGS reference](https://doi.org/10.5281/zenodo.20260649).
 
-The official comparison arm used the CRAN Numbat 1.5.2 source in an isolated R 4.4.3 environment. The optimized arm used HaploSwift commit `036d995d3f15606b04eaa3ceda416c9795c4a6a7`. The release CLI exposes the equivalent fixed implementation as `engine: optimized` and records the installed package identity and runtime signatures. [Official Numbat distribution](https://cran.r-project.org/package=numbat)
+The official comparison arm used the CRAN Numbat 1.5.2 source in an isolated R 4.4.3 environment. The optimized arm used HaploSwift commit `036d995d3f15606b04eaa3ceda416c9795c4a6a7`. A [Git snapshot](https://github.com/Chen-Rongchen/HaploSwift/tree/2dc78fa01711c77d7bea885f43ad5bb06ce90980) has the same tree. Verify its bytes with the [file SHA-256 manifest](replay/SOURCE_FILES_SHA256SUMS). The release CLI exposes the equivalent fixed implementation as `engine: optimized` and records the installed package identity and runtime signatures. [Official Numbat distribution](https://cran.r-project.org/package=numbat)
 
 ## Run order and measurements
 
@@ -29,6 +29,6 @@ TNBC1 expanded from three to five pairs after an arm crossed the prespecified 5%
 pixi run plot-paper
 ```
 
-[Accepted per-arm metrics](records/summary.tsv), [median result table](records/final_results.tsv), [nested scale effects](records/paired_scaling.tsv) and the [figure TSVs](../figures/source) are provided. The figure preparation script [prepare.R](../figures/prepare.R) derives plot tables from the experiment archives and checks the acceptance marks before incorporating the extra TNBC1 runs. The draw script [draw.R](../figures/draw.R) uses the bundled tables to regenerate the paper panels. Re-running the full experiment and regenerating the tidy tables from all original artifacts require the frozen files and the server archive.
+[Accepted per-arm metrics](records/summary.tsv), [median result table](records/final_results.tsv), [nested scale effects](records/paired_scaling.tsv) and the [figure TSVs](../figures/source) are provided. The figure preparation script [prepare.R](../figures/prepare.R) derives plot tables from the experiment archives and requires the accepted 22 arms and both rounds at every planned scale before replacing the figure tables. The draw script [draw.R](../figures/draw.R) uses the bundled tables to regenerate the paper panels. Re-running the full experiment and regenerating the tidy tables from all original artifacts require the frozen files and the server archive.
 
 The [legacy SNU601 comparison](legacy_snu601.md) records a separate early experiment.

@@ -42,6 +42,12 @@ def parse_simple_yaml(text):
     return root
 
 
+def normalize_genome(genome):
+    if genome not in ("hg38", "GRCh38"):
+        raise ValueError(f"仅支持 GRCh38/hg38 参考基因组，收到 {genome!r}")
+    return "hg38"
+
+
 def compile_config(public):
     inputs = public["input"]
     mode = inputs.get("mode", "fastq")
@@ -73,7 +79,7 @@ def compile_config(public):
         "input_mode": mode,
         "seed": public.get("seed", 1),
         "outdir": output["directory"],
-        "genome": reference.get("genome", "hg38").replace("GRCh38", "hg38"),
+        "genome": normalize_genome(reference.get("genome", "hg38")),
         "cellsnp_mode": "T",
         "hmm_backend": public.get("hmm_backend", "c1"),
         "eagle_concurrency": resources.get("eagle_jobs", 6),
@@ -104,8 +110,6 @@ def compile_config(public):
                      if not reference.get(key)]
         if required:
             raise ValueError(f"BAM 入口缺少配置项：{', '.join(required)}")
-        if compiled["genome"] != "hg38":
-            raise ValueError("BAM 入口使用 GRCh38/hg38 参考")
         compiled.update(bam=inputs["bam"], expression_rds=inputs["count_rds"],
                         cells=inputs["cells"], barcodes=inputs["cells"])
     known = {"sample_id", "input", "reference", "resources", "output",

@@ -11,6 +11,7 @@ import sys
 import time
 import tomllib
 from datetime import datetime
+from pathlib import Path
 
 def _find_root():
     """Repository root: env override, else two levels above this file."""
@@ -27,6 +28,14 @@ STAGES = ["starsolo", "bamindex", "pileup", "vcfprep", "phase", "allele",
 
 def log(msg):
     print(f"[{datetime.now():%H:%M:%S}] {msg}", flush=True)
+
+
+def no_cnv_note(path):
+    if path and path.is_file():
+        result = json.loads(path.read_text())
+        if result["status"] == "NO_CNV":
+            return f"{result['reason']}: {result['message']}"
+    return None
 
 
 def md5_of(path):
@@ -406,6 +415,13 @@ class Pipeline:
         missing = [o for o in spec["outputs"] if not (os.path.exists(o) and os.path.getsize(o) > 0)]
         from haploswift_checkpoint import invalidate, reusable, write_marker
         checkpoint_config = self.cfg | spec.get("checkpoint_inputs", {})
+        outcome_path = Path(self.outdir, "profile", "inference_status.json") if stage == "infer" else None
+        if outcome_path and not self.force and reusable(self.outdir, stage, checkpoint_config, [outcome_path]):
+            note = no_cnv_note(outcome_path)
+            if note:
+                log(f"{stage}: NO_CNV (checkpoint; {note})")
+                self.rows.append({"stage": stage, "status": "NO_CNV", "note": note})
+                return True
         signed = reusable(self.outdir, stage, checkpoint_config, spec["outputs"])
         if not missing and signed and not self.force and not spec.get("force"):
             log(f"{stage}: SKIP (outputs and signature match)")
@@ -422,6 +438,8 @@ class Pipeline:
                     raise ValueError("固定引擎重新推断需要全新的输出目录")
 
         invalidate(self.outdir, stage)
+        if outcome_path:
+            outcome_path.unlink(missing_ok=True)
 
         # STAR creates its scratch directory. Remove stale STAR scratch on retries.
         if stage == "starsolo":
@@ -477,43 +495,27 @@ class Pipeline:
         # Check that a successful subprocess produced the declared outputs.
         missing_after = [o for o in spec["outputs"]
                          if not (os.path.exists(o) and os.path.getsize(o) > 0)]
-        if rc == 0 and missing_after:
-            # Distinguish a valid negative result from missing outputs.
-            logtxt = ""
-            lp = os.path.join(stage_dir, "run.log")
-            if os.path.exists(lp):
-                try:
-                    logtxt = open(lp, encoding="utf-8", errors="ignore").read()
-                except OSError:
-                    pass
-            no_cnv_markers = (
-                "No CNV remains after filtering by LLR",
-                "No CNVs found",
-                "no CNV found",
-            )
-            if any(m in logtxt for m in no_cnv_markers):
-                status = "NO_CNV"
-                note = ("Numbat reported no CNV after allele LLR filtering. "
-                        "Clone outputs were not produced.")
-                log(f"{stage}: NO_CNV — {note}")
-            else:
-                status = "INCOMPLETE"
-                note = f"process exited successfully but outputs are missing: {', '.join(os.path.basename(m) for m in missing_after)}"
-                log(f"{stage}: INCOMPLETE — {note}")
-        elif rc == 0:
+        note = no_cnv_note(outcome_path) if rc == 0 else None
+        if rc != 0:
+            status = f"FAILED(rc={rc})"
+            note = ""
+        elif note:
+            status = "NO_CNV"
+            log(f"{stage}: NO_CNV ({note})")
+            write_marker(self.outdir, stage, checkpoint_config, [outcome_path], inference)
+        elif missing_after:
+            status = "INCOMPLETE"
+            note = f"process exited successfully but outputs are missing: {', '.join(os.path.basename(m) for m in missing_after)}"
+            log(f"{stage}: INCOMPLETE — {note}")
+        else:
             status = "ok"
             note = ""
             if inference and "numbat_version" not in inference:
-                from pathlib import Path
-
                 session = Path(self.outdir, "profile", "sessionInfo.txt").read_text()
                 match = re.search(r"\bnumbat_([\w.\-]+)", session)
                 if match:
                     inference["numbat_version"] = match[1]
             write_marker(self.outdir, stage, checkpoint_config, spec["outputs"], inference)
-        else:
-            status = f"FAILED(rc={rc})"
-            note = ""
         pss_max, pss_p90 = summarize_pss(os.path.join(stage_dir, "profile"))
         row = {
             "stage": stage,
@@ -552,6 +554,8 @@ class Pipeline:
 
 
 def load_config(path, overrides):
+    from haploswift_config import normalize_genome
+
     if path == "-":
         cfg = json.load(sys.stdin)
     else:
@@ -563,6 +567,7 @@ def load_config(path, overrides):
     for k in ("label", "outdir", "threads"):
         if k not in cfg:
             sys.exit(f"config missing required key: {k}")
+    cfg["genome"] = normalize_genome(cfg.get("genome", "hg38"))
     return cfg
 
 

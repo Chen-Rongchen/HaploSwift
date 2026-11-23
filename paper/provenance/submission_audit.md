@@ -1,5 +1,14 @@
 # HaploSwift v0.2 投稿前证据核查
 
+## 当前验收基线
+
+v0.2.7（`c48a4ca`）包含经核对的 22 臂正式性能记录。TNBC1 五对、SNU601 与 Melanoma 10K 各三对，Melanoma 2.5K、5K、7.5K、10K 均具备完整双轮阶段记录。v0.2.8 候选修复运行状态和参考版本校验，正式推断性能仍对应冻结提交 `036d995`。参见 [正式 Benchmark](../benchmarks/README.md)。
+
+## 历史验收记录
+
+以下段落保留各次核查当时的版本和运行进度。早期所述待完成规模及运行数以本页当前基线为准。
+
+
 核查范围为 SNU601 独立 DNA 对照、Melanoma 节时归因及交付版本的后端复现。使用已归档的计量记录、图源和运行时哈希。手稿的主要结论可写为，HaploSwift 在已评估的负载中缩短完整推断时间、降低峰值内存，并在主要 CNV 和克隆推断结果上与 Numbat 保持高度一致。
 
 ## 独立 DNA 对照
@@ -75,4 +84,4 @@ git diff --exit-code HEAD -- \
 
 在全新 Linux x86-64 Pixi 环境中，从已校验的下载文件运行当前 `example-atc2`。两轮科学回归、交付包校验和六个图件全部通过。最终 manifest 记录 `optimized`、内部实现 `fixed_v02`、HaploSwift `0.2.7` 和 Numbat `1.5.2`。两份锁文件均通过一致性检查。正式图源与归档的 22 臂性能记录一致，四个 Melanoma 规模都已有两轮数据。
 
-GitHub 的 Verify 工作流为提交与 PR 运行轻量检查。维护者可手动启动发布验收，也可在 `main` 以 `release: ` 开头的提交标题触发。显式触发草稿时，工作流通过后以已验收的提交创建 GitHub Release 草稿和版本标签，纳入图件包、ATC2 预览和校验清单。发布说明见 [0.2.7 Release notes](release_notes.md)。
+GitHub 的 Verify 工作流为提交与 PR 运行轻量检查。维护者可手动启动发布验收，也可在 `main` 以 `release: ` 开头的提交标题触发。显式触发草稿时，工作流通过后以已验收的提交创建 GitHub Release 草稿和版本标签，纳入图件包、ATC2 预览和校验清单。发布说明见 [0.2.7 Release notes](https://github.com/Chen-Rongchen/HaploSwift/blob/c48a4cabbd486862ac6fdb673543ad577ce7dbb5/paper/provenance/release_notes.md)。

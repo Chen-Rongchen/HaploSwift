@@ -1,0 +1,37 @@
+args <- commandArgs(TRUE)
+d <- normalizePath(args[1])
+lib <- file.path(d, "official-lib")
+out <- file.path(d, "preflight")
+versions <- c(numbat = "1.5.2", hahmmr = "1.0.0", scistreer = "1.2.0")
+targets <- list(numbat = c("run_numbat", "get_exp_post", "get_exp_likelihoods"), hahmmr = c("l_lnpois", "fit_lnpois_cpp", "viterbi_joint"), scistreer = c("perform_nni", "score_tree"))
+signature <- function(f) {
+  raw <- paste(deparse(f, width.cutoff = 500L, control = "keepInteger"), collapse = "\n")
+  digest::digest(raw, algo = "sha256", serialize = FALSE)
+}
+for (p in names(versions)) loadNamespace(p, lib.loc = lib)
+all_dll <- getLoadedDLLs()
+dll_paths <- vapply(all_dll, function(v) v[["path"]], "")
+tab <- function(data, name) write.table(data, file.path(out, name), sep = "\t", row.names = FALSE, quote = FALSE)
+tab(data.frame(dll = names(dll_paths), path = unname(dll_paths)), "official_dll_paths.tsv")
+rows <- list()
+for (p in names(versions)) {
+ ns <- asNamespace(p)
+ path <- normalizePath(getNamespaceInfo(ns, "path"))
+ stopifnot(path == file.path(lib, p), as.character(packageVersion(p, lib.loc = lib)) == versions[p])
+ dll <- unname(dll_paths[p])
+ stopifnot(startsWith(dll, paste0(path, "/")))
+ src <- tempfile(); dir.create(src)
+ untar(file.path(args[2], paste0(p, "_", versions[p], ".tar.gz")), exdir = src)
+ expr <- unlist(lapply(list.files(file.path(src, p, "R"), full.names = TRUE, pattern = "\\.[rR]$"), function(f) as.list(parse(f, keep.source = FALSE))), recursive = FALSE)
+ for (n in targets[[p]]) {
+   match <- Filter(function(x) is.call(x) && as.character(x[[1]])[1] %in% c("<-", "=") && identical(x[[2]], as.name(n)) && is.call(x[[3]]) && identical(x[[3]][[1]], as.name("function")), expr)
+   stopifnot(length(match) == 1)
+   lhs <- signature(eval(match[[1]][[3]], ns))
+   rhs <- signature(get(n, ns, inherits = FALSE))
+   rows[[length(rows) + 1]] <- data.frame(package = p, version = versions[[p]], path = path, function_name = n, source_sha256 = lhs, loaded_sha256 = rhs, equal = lhs == rhs, dll_sha256 = digest::digest(file = dll, algo = "sha256"))
+ }
+ unlink(src, recursive = TRUE)
+}
+res <- do.call(rbind, rows); tab(res, "official_functions.tsv")
+writeLines(capture.output(sessionInfo()), file.path(out, "official_session.txt"))
+stopifnot(all(res$equal), !any(grepl("sourceCpp|pln_fit_reuse|nni_source_regression|ccphylo", dll_paths, ignore.case = TRUE)))

@@ -27,6 +27,7 @@ dir.create(args$profdir, showWarnings = FALSE, recursive = TRUE)
 
 root <- Sys.getenv("HAPLOSWIFT_ROOT", unset = "")
 if (!nzchar(root)) root <- normalizePath(file.path(getwd()))
+source(file.path(root, "analysis/scripts/inference_status.R"), local = TRUE)
 source(file.path(root, "analysis/patches/final_clone_filter/attach.R"), local = FALSE)
 if (identical(args$backend, "c1")) {
   if (isTRUE(c1_call_log)) {
@@ -176,8 +177,9 @@ nb <- run_numbat(
 )
 elapsed <- proc.time() - t0
 write_stage("run_numbat_end")
-if (identical(args$pln_fit, "reuse")) summarize_pln_reuse(fit_audit)
-if (exists("expected_nni", inherits = FALSE)) {
+outcome <- inference_status(nb)
+if (outcome$status == "SUCCESS" && identical(args$pln_fit, "reuse")) summarize_pln_reuse(fit_audit)
+if (outcome$status == "SUCCESS" && exists("expected_nni", inherits = FALSE)) {
   handoff <- fread(file.path(args$profdir, "fixed_handoff.tsv"))
   counts <- fread(fit_summary)
   stopifnot(nrow(handoff) == 2L, all(handoff$parent_pid != handoff$export_pid),
@@ -199,5 +201,6 @@ fwrite(data.frame(
   n_cells = qc$n_cells
 ), file.path(args$profdir, "proc_time.tsv"), sep = "\t")
 writeLines(list.files(args$outdir, recursive = TRUE), file.path(args$profdir, "output_files.txt"))
-message("Inference finished: ", args$outdir)
+jsonlite::write_json(outcome, file.path(args$profdir, "inference_status.json"), auto_unbox = TRUE)
+message(if (outcome$status == "SUCCESS") "Inference finished: " else "Inference NO_CNV: ", args$outdir)
 message("elapsed(s): ", unname(elapsed[["elapsed"]]))
