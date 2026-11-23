@@ -25,6 +25,7 @@ prepare <- function(archive, reliability, destination) {
   run <- get(formal, "summary")
   plot_runs <- get(extension, "summary")
   medians <- get(extension, "final_results")
+  stopifnot("exit_code" %in% names(run), "exit_code" %in% names(plot_runs))
   counts <- c(TNBC1=5L, SNU601=3L, Melanoma_10K=3L)
   expected <- rbindlist(lapply(names(counts), function(sample_id) {
     CJ(sample=sample_id, pair=seq_len(counts[[sample_id]]), method=c("official","fixed"))
@@ -32,13 +33,14 @@ prepare <- function(archive, reliability, destination) {
   keys <- plot_runs[, .(sample, pair, method)]
   stopifnot(nrow(run)==18L, identical(plot_runs$sequence, 1:22),
             nrow(keys)==nrow(expected), !anyDuplicated(keys), fsetequal(keys, expected),
-            all(plot_runs$exit_code==0L), identical(plot_runs[sequence<=18], run))
+            all(plot_runs$exit_code %in% 0L), identical(plot_runs[sequence<=18], run))
   stopifnot(!anyDuplicated(medians$sample),
             identical(as.integer(medians$n_pairs[match(names(counts),medians$sample)]),
                       unname(counts)))
 
   arms <- get(scale, "arms")
   stages <- get(scale, "stages")
+  stopifnot("complete" %in% names(arms))
   expected_arms <- rbindlist(list(
     CJ(cells=c(2500L,5000L,7500L), pair=1L, method=c("official","fixed")),
     CJ(cells=10000L, pair=1:3, method=c("official","fixed"))
@@ -51,7 +53,7 @@ prepare <- function(archive, reliability, destination) {
                      "joint_records","saved_nni_trees","expression_window_s",
                      "seed_window_s","seed_selection_to_normal_calls_s")
   stopifnot(!anyDuplicated(arm_keys), fsetequal(arm_keys,expected_arms),
-            all(arms$complete), all(vapply(arms[, ..measurements],
+            all(arms$complete %in% TRUE), all(vapply(arms[, ..measurements],
                                             function(x) all(is.finite(x) & x>0), TRUE)),
             !anyDuplicated(stage_keys), fsetequal(stage_keys,expected_stages),
             all(vapply(stages[, ..stage_metrics],
