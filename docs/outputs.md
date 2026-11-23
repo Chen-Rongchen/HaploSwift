@@ -24,3 +24,19 @@ pixi run python analysis/scripts/verify_package.py \
   --package results/ATC2_example/package \
   --numbat-dir results/ATC2_example/numbat
 ```
+
+## Coordinates and CNV fields
+
+| Field or file | Definition |
+| --- | --- |
+| `chrom`, `start`, `end` in `segments.tsv.gz` | GRCh38 coordinates, one-based and end-inclusive. An interval covers `end - start + 1` bases. |
+| `cell_segment_states.tsv.gz` | Round-two candidate states mapped to consensus segments for evaluated cells. The `segment_id` may include a state suffix after `\|`. `p_cnv` comes from the joint posterior table. |
+| `cell_segment_final.tsv.gz` | One reported state per evaluated cell and physical interval. The exporter removes the state suffix, selects the candidate with the greatest `p_cnv` and keeps the first encountered candidate on an exact tie. Use the physical ID to match coordinates in the consensus table. |
+| `cnv_state` | Numbat event type from the joint posterior record, such as `amp`, `bamp`, `del`, `bdel`, `loh` or `neu`. This field describes the reported event type. |
+| `cnv_burden` | Per-cell fraction. The numerator is the union length in bases of amplified or deleted intervals, grouped by chromosome. The denominator is the sum of interval lengths after keeping the first round-two joint posterior row for each cell, chromosome and upstream segment key. Copy-neutral LOH contributes only to the denominator. The field is blank for unevaluated cells or a missing denominator. |
+
+Keep `NOT_EVALUATED` cells as missing in classification, burden and clone summaries. Report their count alongside the evaluated denominator.
+
+## Samples with no retained CNV
+
+When Numbat returns normally after LLR or entropy filtering removes the available events, HaploSwift writes `profile/inference_status.json` with `status: NO_CNV`, the filter in `reason` and the upstream message. The CLI exits successfully and skips export and figures. This is a sample-level outcome. Any completed intermediate round files remain in `numbat/`.

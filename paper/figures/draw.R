@@ -116,7 +116,7 @@ mem <- data.table(group=factor(c("Numbat only","Shared","HaploSwift only"),level
                   N=c(pl$official_only,pl$intersect,pl$fixed_only))
 a1 <- ggplot(mem,aes(N,group,fill=group))+geom_col(width=.53)+geom_text(aes(label=format(N,big.mark=",")),hjust=-.12,size=3)+
  scale_fill_manual(values=c("Numbat only"=off,Shared=navy,"HaploSwift only"=hs),guide="none")+expand_limits(x=1900)+
- labs(title="A   16b deletion descendants",subtitle=sprintf("Numbat %s   •   HaploSwift %s\nJaccard %.3f",format(pl$official,big.mark=","),format(pl$fixed,big.mark=","),pl$jaccard),x="Cells",y=NULL)
+ labs(title="A   16b deletion descendants",subtitle=sprintf("Melanoma 10K • Numbat %s • HaploSwift %s\nJaccard %.3f",format(pl$official,big.mark=","),format(pl$fixed,big.mark=","),pl$jaccard),x="Cells",y=NULL)
 p95 <- quantile(z$abs_delta,.95)
 a2 <- ggplot(z,aes(abs_delta))+stat_ecdf(colour=hs,linewidth=.7)+geom_vline(xintercept=p95,linetype=2,colour=off)+
  labs(title="Cell-level input evidence",subtitle=sprintf("HaploSwift-only cells (n = %s)\n95th percentile = %.5f",format(nrow(z),big.mark=","),p95),
@@ -127,7 +127,7 @@ s3b <- ggplot(ev,aes(fixed_minus_official,reorder(seg,fixed_minus_official),colo
  geom_vline(xintercept=0,colour=gray)+geom_segment(aes(x=0,xend=fixed_minus_official,yend=reorder(seg,fixed_minus_official)))+geom_point(size=2)+
  geom_text(data=ev[seg %in% c("16b","19b_del")],aes(label=sprintf("%+.2f",fixed_minus_official),hjust=ifelse(fixed_minus_official<0,1.1,-.1)),size=3)+
  scale_colour_manual(values=engines)+scale_x_continuous(limits=c(-4700,4400))+
- labs(title="B   Individual CNV events favour different trees",subtitle="Round 1 • both final trees scored on the Numbat input matrix",x="Log-likelihood difference (HaploSwift − Numbat)",y=NULL)
+ labs(title="B   Individual CNV events favour different trees",subtitle="Melanoma 10K • Round 1 • common Numbat input matrix",x="Log-likelihood difference (HaploSwift − Numbat)",y=NULL)
 save_fig("FigS3",((a1|a2)/s3b)+plot_layout(heights=c(1,1.35)),145)
 
 sel <- read_tab("selection")
@@ -173,11 +173,11 @@ b <- ggplot()+annotate("segment",x=.17,xend=.43,y=.60,yend=c(.84,.36),colour=nav
  annotate("text",x=.01,y=.60,label="19b",hjust=0,size=2.9)+
  annotate("text",x=.46,y=c(.84,.36),label=downstream,hjust=0,size=2.7)+
  coord_cartesian(xlim=c(0,1.12),ylim=c(.12,1),expand=FALSE)+void()+
- labs(title="B   Shared simplified events",subtitle="Events: 11/11, 8/8  •  relations: 55/55, 28/28\nRound 2 tree below; within-node order unresolved")
+ labs(title="B   Melanoma 10K shared events",subtitle="Events 11/11, 8/8 • simplified relations 55/55, 28/28\nRound 2 topology • within-node order unresolved")
 metric <- function(v,title,axis,fmt,maximum) {
  ggplot(rel,aes(factor(round),.data[[v]]))+geom_col(fill=navy,width=.5)+
  geom_text(aes(label=sprintf(fmt,.data[[v]])),vjust=-.4,size=2.9)+scale_y_continuous(limits=c(0,maximum),n.breaks=3)+
- labs(title=title,y=axis,x="Round")+theme(plot.title=element_text(size=9),plot.margin=margin(5,5,5,5))
+ labs(title=title,subtitle="Melanoma 10K",y=axis,x="Round")+theme(plot.title=element_text(size=9),plot.margin=margin(5,5,5,5))
 }
 c1 <- metric("ARI","C   Clone ARI","ARI","%.4f",1.22)
 c2 <- metric("normalized_rf","Cell-tree RF","Normalized RF","%.4f",.62)
@@ -187,7 +187,7 @@ d <- ggplot(m,aes(fixed_minus_official,matrix,fill=fixed_minus_official>0))+geom
  geom_col(width=.52)+geom_text(aes(label=sprintf("%+.1f",fixed_minus_official),hjust=ifelse(fixed_minus_official<0,1.05,-.05)),size=3)+
  facet_wrap(~round,ncol=1,labeller=label_both)+scale_fill_manual(values=c("FALSE"=off,"TRUE"=hs),guide="none")+
  scale_x_continuous(limits=c(-1150,500),breaks=c(-800,-400,0,400))+
- labs(title="D   Cross-scored final trees",subtitle="Common scorer within each input matrix",x="Log-likelihood (HaploSwift − Numbat)",y="Input matrix")
+ labs(title="D   Cross-scored final trees",subtitle="Melanoma 10K • common scorer within each input matrix",x="Log-likelihood (HaploSwift − Numbat)",y="Input matrix")
 cn <- read_tab("dna_confusion")[engine=="official"]; cn[,pct:=100*windows/sum(windows),by=DNA]
 e <- ggplot(cn,aes(RNA,DNA,fill=pct))+geom_tile(colour="white")+geom_text(aes(label=windows,colour=pct>60),size=3.4)+
  scale_colour_manual(values=c("FALSE"=ink,"TRUE"="white"),guide="none")+scale_fill_gradient(low="#F1F5F4",high=hs,guide="none")+

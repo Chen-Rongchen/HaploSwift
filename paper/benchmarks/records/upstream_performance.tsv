@@ -1,0 +1,9 @@
+comparison	stage	sample	n_cells	baseline_config	optimized_config	baseline_wall_s	optimized_wall_s	speedup	memory_metric	memory_unit	baseline_peak_memory	optimized_peak_memory	timing_basis	validation
+access	Allele counting	Hodgkin	3410	cellsnp-lite -R; 16 threads; warm cache	cellsnp-lite -T; 16 threads	1539	232	6.63	max_RSS	KiB	647168	5529360	direct stage comparison; rounded seconds	602791 unique SNP sites; matched AD and DP
+phasing	Autosomal haplotype phasing	Hodgkin	3410	Eagle2; 1 job x 16 threads	Eagle2; 6 jobs x 2 threads	457.16	80.05	5.71	process_tree_peak_PSS	GiB	0.63	1.51	direct timing within phasing stage	22 chromosomes; 149267 matched GT calls; byte-identical downstream allele file
+preparation	FASTQ to prepared inference inputs	Hodgkin	3410	Indexed counting; concurrent phasing	Streaming counting; concurrent phasing	3306.61	1992.61	1.66	NA	NA	NA	NA	sum of five archived stage times	NA
+preparation_component	STARsolo	Hodgkin	3410	same alignment and counting	same alignment and counting	1608.7	1608.7	NA	NA	NA	NA	NA	component of archive sum	NA
+preparation_component	Allele counting	Hodgkin	3410	cellsnp-lite -R; archived workflow run	cellsnp-lite -T; streaming	1546	232	NA	NA	NA	NA	NA	component of archive sum	NA
+preparation_component	VCF preparation	Hodgkin	3410	same stage	same stage	29.86	29.86	NA	NA	NA	NA	NA	component of archive sum	NA
+preparation_component	Autosomal haplotype phasing	Hodgkin	3410	Eagle2; 6 jobs x 2 threads	Eagle2; 6 jobs x 2 threads	80.05	80.05	NA	NA	NA	NA	NA	component of archive sum	NA
+preparation_component	Phased allele-count assembly	Hodgkin	3410	same stage	same stage	42.0	42.0	NA	NA	NA	NA	NA	component of archive sum	NA

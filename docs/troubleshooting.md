@@ -8,6 +8,6 @@
 | Expression and allele barcodes disagree | Use exact barcode strings from the matched sample, preserving suffixes. Confirm the expression RDS columns and the cell list. |
 | The manifest shows `NOT_EVALUATED` cells | Check phased coverage and barcode matching. Use the reported evaluated-cell denominator for downstream summaries. |
 | Optimized inference refuses a populated output directory | Reuse the original configuration to resume a matching run, or use `--outdir` for a fresh one. |
-| The workflow reports `NO_CNV` | Inspect the inference log for which CNV filtering step found no event. A completed positive example produces clone outputs. |
+| The workflow reports `NO_CNV` | Read `profile/inference_status.json` for the LLR or entropy reason. The workflow succeeded and stopped before packaging clone outputs. |
 
 Check the [input contract](inputs.md) before rerunning a failed stage and the [output guide](outputs.md) before treating a package as complete.
