@@ -9,7 +9,7 @@ case "$scale" in
 esac
 files=(README.md draw.R prepare.R package.sh scaling-render.sha256 Fig1.pdf Fig2.pdf "$scale" Fig4.pdf FigS{1,2,3,4}.pdf source/*.tsv source/*.tsv.gz)
 sha256sum "${files[@]}" > SHA256SUMS
-archive=../HaploSwift_v02_manuscript_figures.zip
+archive=../HaploSwift_manuscript_figures.zip
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 zip -q "$stage/figures.zip" "${files[@]}" SHA256SUMS

@@ -12,16 +12,16 @@ pixi run example-atc2
 
 ```bash
 bash examples/ATC2/fetch.sh
-pixi run bash examples/ATC2/install_backend.sh
+pixi run bash analysis/scripts/install_optimized.sh
 pixi run Rscript --vanilla examples/ATC2/prepare.R
 pixi run haploswift infer --config examples/ATC2/infer.yaml
 pixi run bash examples/ATC2/figures.sh
 pixi run verify-atc2
 ```
 
-`fetch.sh` 从发布方获取 Numbat 的 ATC2 表达矩阵和分相等位计数、Eagle 2.4.1 的 hg38 遗传图谱、scistreer 1.2.0 源码与 CCPhylo 0.9.2 程序包，并核对 SHA-256。各资源随脚本从原发行渠道获取。安装脚本构建本地固定后端并登记数值内核和修正版 scistreer。推断启动时核对实际加载的函数及二进制签名。
+`fetch.sh` 从发布方获取 Numbat 的 ATC2 表达矩阵和分相等位计数及 Eagle 2.4.1 的 hg38 遗传图谱，并核对 SHA-256。各资源随脚本从原发行渠道获取。安装脚本从上游获取 scistreer 1.2.0 和 CCPhylo 0.9.2，构建本地优化后端并登记数值内核。推断启动时核对实际加载的函数及二进制签名。
 
-`prepare.R` 在 `data/ATC2_example/` 生成两个 RDS 及输入条码清单。遗传距离沿用 hg38 图谱左端点赋值，图谱覆盖外保留缺失。配置固定随机种子 1、两个线程与 `fixed_v02` 引擎。以已有输出重新绘图时只需再次执行 `figures.sh` 和 `verify.R`。重新推断请使用空输出目录。
+`prepare.R` 在 `data/ATC2_example/` 生成两个 RDS 及输入条码清单。遗传距离沿用 hg38 图谱左端点赋值，图谱覆盖外保留缺失。配置固定随机种子 1、两个线程与 `optimized` 引擎。以已有输出重新绘图时只需再次执行 `figures.sh` 和 `verify.R`。重新推断请使用空输出目录。
 
 | 文件（相对于 `results/ATC2_example/`） | 内容 |
 | --- | --- |

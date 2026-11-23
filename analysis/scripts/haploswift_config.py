@@ -45,11 +45,13 @@ def parse_simple_yaml(text):
 def compile_config(public):
     inputs = public["input"]
     mode = inputs.get("mode", "fastq")
-    if mode not in {"fastq", "infer"}:
+    if mode not in {"fastq", "bam", "infer"}:
         raise ValueError(f"unsupported input mode: {mode}")
     if mode == "fastq" and inputs.get("chemistry") != "10x_3pv2":
         raise ValueError("FASTQ input requires 10x_3pv2 chemistry")
     engine = public.get("engine", "standard")
+    if engine == "optimized":
+        engine = "fixed_v02"
     if engine not in ("standard", "fixed_v02"):
         raise ValueError("未知推断引擎")
     pln_fit = public.get("pln_fit", "reuse" if engine == "fixed_v02" else "reference")
@@ -68,6 +70,7 @@ def compile_config(public):
         "threads": public.get("threads", resources.get("threads", 16)),
         "pln_fit": pln_fit,
         "engine": engine,
+        "input_mode": mode,
         "seed": public.get("seed", 1),
         "outdir": output["directory"],
         "genome": reference.get("genome", "hg38").replace("GRCh38", "hg38"),
@@ -95,6 +98,16 @@ def compile_config(public):
     if mode == "infer":
         compiled.update(count_rds=inputs["count_rds"], allele_rds=inputs["allele_rds"],
                         cells=inputs["cells"])
+    if mode == "bam":
+        required = [key for key in ("bam", "count_rds", "cells") if not inputs.get(key)]
+        required += [f"reference.{key}" for key in ("snp_vcf", "eagle_panel", "eagle_map")
+                     if not reference.get(key)]
+        if required:
+            raise ValueError(f"BAM 入口缺少配置项：{', '.join(required)}")
+        if compiled["genome"] != "hg38":
+            raise ValueError("BAM 入口使用 GRCh38/hg38 参考")
+        compiled.update(bam=inputs["bam"], expression_rds=inputs["count_rds"],
+                        cells=inputs["cells"], barcodes=inputs["cells"])
     known = {"sample_id", "input", "reference", "resources", "output",
              "barcodes", "binaries", "threads", "seed", "hmm_backend", "pln_fit", "engine"}
     unknown = sorted(set(public) - known)

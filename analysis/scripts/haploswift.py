@@ -35,7 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description="HaploSwift public commands")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run = sub.add_parser("run", help="Run the FASTQ-to-CNV workflow")
+    run = sub.add_parser("run", help="从 FASTQ、带索引的 BAM 或已分相输入运行完整流程")
     infer = sub.add_parser("infer", help="Infer CNVs from counts and phased alleles")
     for item in (run, infer):
         item.add_argument("--config", required=True)

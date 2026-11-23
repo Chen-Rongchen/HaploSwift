@@ -1,6 +1,6 @@
 sample_id: SNU601_full
 seed: 1
-pln_fit: reference  # 可选 reuse，复用同一目标函数求值中的重复积分
+engine: optimized
 
 input:
   mode: infer
