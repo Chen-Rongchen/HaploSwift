@@ -1,0 +1,115 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      draft_release:
+        description: "Create a draft GitHub Release after verification on main"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.76.2
+          run-install: false
+      - run: pixi run smoke
+      - run: pixi run test
+
+  release-check:
+    if: github.event_name == 'workflow_dispatch'
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.76.2
+          run-install: false
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patch unzip zip fonts-liberation
+      - name: Verify Pixi locks
+        run: |
+          pixi lock --check
+          pixi lock --check --manifest-path analysis/patches/pln_fit_reuse/toolchain/pixi.toml
+      - run: pixi install
+      - run: pixi run test-native
+      - run: pixi run example-atc2
+      - run: pixi run verify-atc2
+      - name: Verify optimized provenance
+        run: |
+          pixi run python analysis/scripts/verify_package.py \
+            --package results/ATC2_example/package \
+            --numbat-dir results/ATC2_example/numbat
+          pixi run python - <<'PY'
+          import json
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path("pixi.toml").read_text())["workspace"]["version"]
+          manifest = json.loads(Path("results/ATC2_example/package/run/manifest.json").read_text())
+          assert manifest["inference"] == {
+              "engine": "optimized", "implementation": "fixed_v02",
+              "haploswift_version": version, "numbat_version": "1.5.2",
+          }
+          PY
+      - name: Verify and render paper figures
+        run: |
+          (cd paper/benchmarks/records && sha256sum --check SHA256SUMS)
+          pixi run plot-paper
+          test -s paper/figures/Fig3.pdf
+          (cd paper/figures && bash package.sh)
+      - name: Build release archive
+        run: |
+          git diff --exit-code HEAD -- pixi.lock analysis/patches/pln_fit_reuse/toolchain/pixi.lock
+          mkdir release-assets
+          cp paper/HaploSwift_manuscript_figures.zip release-assets/
+          cp results/ATC2_example/package/figures/consensus_segments.png release-assets/ATC2_consensus_segments.png
+          cp paper/benchmarks/records/SHA256SUMS release-assets/BENCHMARK_RECORDS_SHA256SUMS
+          (cd release-assets && sha256sum ./* > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: haploswift-release-assets
+          path: release-assets/
+          if-no-files-found: error
+
+  draft-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'main' && inputs.draft_release
+    needs: release-check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: haploswift-release-assets
+          path: release-assets
+      - name: Create draft at the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(awk -F '"' '/^version =/ {print $2; exit}' pixi.toml)"
+          grep -Fx "version: $version" CITATION.cff
+          (cd release-assets && sha256sum --check SHA256SUMS)
+          gh release create "v$version" release-assets/* \
+            --draft --target "$GITHUB_SHA" --title "HaploSwift v$version" \
+            --notes-file paper/provenance/release_notes.md
