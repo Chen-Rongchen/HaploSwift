@@ -34,7 +34,7 @@ pixi run python paper/benchmarks/replay/benchmark.py run \
 
 需要 Linux x86-64、systemd 用户会话、cgroup v2 和 numactl。原试验使用 NUMA 节点 0、CPU 16–31、每臂 180 GiB 的 cgroup 限额，禁用交换分区。不同机器可用 `--first-cpu` 和 `--numa` 指定同节点的 16 个连续逻辑 CPU。比较时记录新硬件和编译产物签名。每臂单独计时并约每两秒采样一次进程树 PSS，同时保存 cgroup 计费峰值和失败日志。验收检查退出码、OOM、输入细胞数、两轮树与推断表。成功后登记输出哈希，恢复时重新核验。失败后可先将失败臂目录移到独立路径，再恢复队列。
 
-正式 22 臂顺序来自 [schedule.tsv](../paper/benchmarks/records/schedule.tsv)，保留初始 18 臂及 TNBC1 的四条追加记录。`--scaling` 执行六条嵌套规模记录；按 10K 母集冻结条码顺序生成三个规模的子集并核对九个哈希。10K 端点沿用正式配对。
+正式 22 臂顺序来自 [schedule.tsv](../paper/benchmarks/records/schedule.tsv)，保留初始 18 臂及 TNBC1 的四条追加记录。`--scaling` 按原服务器顺序在初始 18 臂和 TNBC1 追加四臂之间运行六条嵌套规模记录。按 10K 母集冻结条码顺序生成三个较小规模的子集并核对九个哈希。10K 端点沿用正式配对。
 
 ## 从已完成的归档重新汇总
 
