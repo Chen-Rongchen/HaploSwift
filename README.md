@@ -14,11 +14,15 @@ pixi run example-atc2
 
 结果写入 `results/ATC2_example/`。首次运行需要联网获取输入与参考文件。系统工具、输入来源及预期结果见 [ATC2 使用手册](docs/atc2_quick_start.md)。
 
-## 其他入口
+## 选择输入起点
 
-- 已准备好 counts 和 phased allele counts 时，使用 `haploswift infer`，配置见 [RDS 示例](configs/examples/infer.yaml)。
-- 从 10x 3′ v2 FASTQ 开始时，使用 `haploswift run`。SNU601 的 STARsolo、等位基因计数、分相及推断入口见 [完整流程说明](docs/reproducibility.md)。
-- 使用 `pixi run haploswift --help` 查看命令。仓库中的命令、输入和输出均以工作目录或仓库根目录为基准。
+| 已有输入 | 命令 | 配置 |
+| --- | --- | --- |
+| 10x 3′ v2 FASTQ | `haploswift run` | [FASTQ 示例](configs/examples/snu601.yaml) |
+| 带索引 BAM、表达计数 RDS 和条码 | `haploswift run` | [BAM 示例](configs/examples/bam.yaml) |
+| 表达及分相等位计数 RDS 和条码 | `haploswift infer` | [直接推断示例](configs/examples/infer.yaml) |
+
+参见[工作流手册](docs/fastq_workflow.md)安装优化后端、准备参考并运行。示例显式选择 `engine: optimized`。查看命令可运行 `pixi run haploswift --help`。
 
 ## 测试与复现
 
@@ -33,6 +37,6 @@ pixi run example-atc2
 
 ## 论文与贡献
 
-- [论文图件复现](figures/v02_paper/README.md)提供绘图脚本、图源 TSV 和指标定义。
-- [版本记录](docs/CHANGELOG.md)说明用户可见变动和兼容范围。
+- [论文图件复现](paper/figures/README.md)提供绘图脚本、图源 TSV 和指标定义。
+- [版本记录](CHANGELOG.md)说明用户可见变动和兼容范围。
 - 引用信息见 [CITATION.cff](CITATION.cff)。贡献时将单项功能、修复和文档改动分别提交，采用简短标题，如 `feat(examples): 增加 ATC2 科学验收`、`docs: 说明论文图件重绘`。

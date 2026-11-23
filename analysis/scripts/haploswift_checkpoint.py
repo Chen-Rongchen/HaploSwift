@@ -38,6 +38,10 @@ DOWNSTREAM = {
 
 def signature(stage, config):
     payload = {key: config.get(key) for key in STAGE_KEYS[stage]}
+    if stage == "pileup" and "bam_inputs" in config:
+        payload["bam_inputs"] = config["bam_inputs"]
+    if stage == "convert" and "expression_input" in config:
+        payload["expression_input"] = config["expression_input"]
     # v0.1.1 的原始拟合签名没有此键，沿用旧签名可恢复历史交付。
     if stage == "infer" and config.get("pln_fit", "reference") != "reference":
         payload["pln_fit"] = config["pln_fit"]

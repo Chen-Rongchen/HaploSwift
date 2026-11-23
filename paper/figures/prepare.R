@@ -4,7 +4,7 @@ setDTthreads(1)
 base <- "data/derived/server_runs/official_numbat_152_v02_20261122"
 formal <- file.path(base,"formal")
 mel <- "data/derived/server_runs/melanoma_nextgem"
-out <- "figures/v02_paper/source"
+out <- "paper/figures/source"
 save_tab <- function(name, x) fwrite(x,file.path(out,paste0(name,".tsv")),sep="\t")
 get <- function(dir,name) fread(file.path(dir,paste0(name,".tsv")),integer64="double")
 run <- get(formal,"summary")

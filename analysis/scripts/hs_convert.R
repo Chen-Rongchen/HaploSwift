@@ -7,6 +7,7 @@ label <- a[1]; outdir <- a[2]; solo_dir <- a[3]; allele_tsv <- a[4]
 count_out <- a[5]; allele_out <- a[6]
 gtf_path <- if (length(a) >= 7 && nzchar(a[7])) a[7] else ""
 expression_rds <- if (length(a) >= 8) a[8] else ""
+bam_cells <- if (length(a) >= 9) a[9] else ""
 
 suppressPackageStartupMessages({
   library(Matrix); library(data.table)
@@ -14,6 +15,14 @@ suppressPackageStartupMessages({
 
 if (nzchar(expression_rds)) {
   m <- readRDS(expression_rds)
+  if (nzchar(bam_cells)) {
+    cells <- readLines(bam_cells)
+    if (!length(cells) || any(!nzchar(cells)) || anyDuplicated(cells) ||
+        anyDuplicated(colnames(m)) || !all(cells %in% colnames(m))) {
+      stop("BAM 条码清单须为无表头的唯一条码，且全部匹配表达矩阵列名")
+    }
+    m <- m[, cells, drop = FALSE]
+  }
   cat(sprintf("Using the provided expression matrix: %s (%d genes x %d cells)\n", expression_rds, nrow(m), ncol(m)))
 } else {
 cand_dirs <- c(file.path(solo_dir, "Gene", "filtered"),
@@ -66,7 +75,7 @@ need <- c("cell", "snp_id", "CHROM", "POS", "REF", "ALT", "AD", "DP", "GT")
 miss <- setdiff(need, names(ad))
 if (length(miss)) { cat("ERROR: Missing allele columns:", paste(miss, collapse=","), "\n"); quit(status = 1) }
 
-if (nzchar(expression_rds)) {
+if (nzchar(expression_rds) && !nzchar(bam_cells)) {
   prefix <- paste0(label, "_")
   stopifnot(all(startsWith(colnames(m), prefix)))
   raw_cells <- substring(colnames(m), nchar(prefix) + 1L)

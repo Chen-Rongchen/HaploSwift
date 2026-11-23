@@ -2,7 +2,7 @@
 channels = ["conda-forge", "bioconda"]
 name = "HaploSwift"
 platforms = ["linux-64"]
-version = "0.2.6"
+version = "0.2.7"
 
 [dependencies]
 python = "3.12.*"
@@ -44,7 +44,7 @@ description = "检查 run 和 infer 的命令行入口"
 
 [tasks.test]
 cmd = "python -m unittest discover -s analysis/scripts -p 'test_*.py'"
-description = "运行检查点、交付表和内存采样单元测试"
+description = "运行输入配置、检查点、交付表和内存采样单元测试"
 
 [tasks.test-native]
 cmd = "Rscript --vanilla analysis/scripts/test_pln_fit_reuse.R"
@@ -60,5 +60,5 @@ description = "用冻结参照核对已有 ATC2 推断和图件"
 
 [tasks.plot-paper]
 cmd = "Rscript --vanilla draw.R"
-cwd = "figures/v02_paper"
+cwd = "paper/figures"
 description = "从当前版本随附的源 TSV 重绘论文图件"
