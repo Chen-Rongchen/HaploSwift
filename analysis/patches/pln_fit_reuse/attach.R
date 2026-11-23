@@ -35,7 +35,7 @@ make_pln_reuse <- function(kernel, original = hahmmr::fit_lnpois_cpp, audit_dir 
 build_pln_reuse <- function(root) {
   dir <- file.path(root, "analysis/patches/pln_fit_reuse")
   # 与验收内核相同的编译器，只对这一次可选内核编译生效。
-  compiler <- system2("pixi", c("run", "--locked", "--manifest-path",
+  compiler <- system2("pixi", c("run", "--manifest-path",
     shQuote(file.path(dir, "toolchain/pixi.toml")), "sh", "-c",
     shQuote("command -v x86_64-conda-linux-gnu-c++")), stdout = TRUE)
   if (!is.null(attr(compiler, "status")) || length(compiler) != 1L || !file.exists(compiler))

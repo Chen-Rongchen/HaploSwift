@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在仓库根目录通过 pixi run --locked example-atc2 执行。
+# 在仓库根目录通过 pixi run example-atc2 执行。
 set -euo pipefail
 bash examples/ATC2/fetch.sh
 bash examples/ATC2/install_backend.sh
