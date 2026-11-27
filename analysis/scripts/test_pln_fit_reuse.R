@@ -35,6 +35,11 @@ stopifnot(inherits(try(fit(1:2, .1, 10L), silent = TRUE), "try-error"))
 
 # 五个输入含三个不同的逐位键，第三个键只差一个浮点单位。
 native <- environment(fit)$kernel
+for (d in c(1.5, .Machine$integer.max + 1)) {
+  stopifnot(grepl("Depth must be", observe(fit, list(1:2, c(.1, .2), d))$value$error),
+            grepl("Depth must be", observe(native, list(1:2, c(.1, .2), d))$value$error))
+}
+stopifnot(grepl("Depth must be", observe(native, list(1:2, c(.1, .2), 0))$value$error))
 test_fit <- do.call(native, ordinary)
 seen <- test_fit$evaluations
 stopifnot(identical(test_fit$fit, do.call(original, ordinary)), seen > 1L,

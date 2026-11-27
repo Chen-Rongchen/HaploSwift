@@ -1,8 +1,10 @@
 // [[Rcpp::depends(RcppArmadillo, roptim)]]
 #include <RcppArmadillo.h>
 #include <roptim.h>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <map>
 #include "poilog.hpp"
 
@@ -45,8 +47,12 @@ public:
 };
 
 // [[Rcpp::export]]
-Rcpp::List fit_pln_reuse(std::vector<int> y, std::vector<double> ref, int depth) {
-    ReuseObjective objective(y, ref, depth);
+Rcpp::List fit_pln_reuse(std::vector<int> y, std::vector<double> ref, double depth) {
+    if (!std::isfinite(depth) || depth <= 0 || depth != std::trunc(depth) ||
+        depth > std::numeric_limits<int>::max()) {
+        Rcpp::stop("Depth must be a positive integer within the R integer range");
+    }
+    ReuseObjective objective(y, ref, static_cast<int>(depth));
     roptim::Roptim<ReuseObjective> opt("L-BFGS-B");
     opt.control.trace = 0;
     opt.set_hessian(false);

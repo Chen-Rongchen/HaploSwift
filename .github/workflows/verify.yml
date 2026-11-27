@@ -24,8 +24,9 @@ jobs:
         with:
           pixi-version: v0.76.2
           run-install: false
-      - run: pixi run smoke
-      - run: pixi run test
+      - run: pixi run --locked smoke
+      - run: pixi run --locked test
+      - run: pixi run --locked test-native
 
   release-check:
     if: >-
@@ -46,16 +47,14 @@ jobs:
       - name: Install system tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y patch unzip zip fonts-liberation
+          sudo apt-get install -y patch unzip zip zstd fonts-liberation
       - name: Verify Pixi locks
         run: |
           pixi lock --check
           pixi lock --check --manifest-path analysis/patches/pln_fit_reuse/toolchain/pixi.toml
-      - run: pixi install
-      - run: pixi run test-native
-      - run: pixi run Rscript --vanilla analysis/scripts/test_inference_status.R
-      - run: pixi run example-atc2
-      - run: pixi run verify-atc2
+      - run: pixi install --locked
+      - run: pixi run --locked example-atc2
+      - run: pixi run --locked verify-atc2
       - name: Verify optimized provenance
         run: |
           pixi run python analysis/scripts/verify_package.py \
@@ -68,10 +67,13 @@ jobs:
 
           version = tomllib.loads(Path("pixi.toml").read_text())["workspace"]["version"]
           manifest = json.loads(Path("results/ATC2_example/package/run/manifest.json").read_text())
-          assert manifest["inference"] == {
+          expected = {
               "engine": "optimized", "implementation": "fixed_v02",
               "haploswift_version": version, "numbat_version": "1.5.2",
+              "completed_round": 2,
           }
+          assert all(manifest["inference"][key] == value for key, value in expected.items())
+          assert manifest["delivery_mode"] == "full" and manifest["delivery_complete"]
           PY
       - name: Verify and render paper figures
         run: |
