@@ -52,11 +52,14 @@ p1_c1_rebind <- function(pkg, name, new_fun) {
 }
 
 p1_c1_load_cpp <- function(patch_dir) {
-  src <- file.path(patch_dir, "allele_likelihood.cpp")
-  cache <- file.path(patch_dir, "src_cache")
-  dir.create(cache, showWarnings = FALSE, recursive = TRUE)
   env <- new.env(parent = baseenv())
-  Rcpp::sourceCpp(src, env = env, cacheDir = cache, rebuild = FALSE)
+  installed <- getOption("haploswift.native.root")
+  cache <- file.path(if (is.null(installed)) tempdir() else installed, "p1_c1/src_cache")
+  if (!is.null(installed) && !isTRUE(getOption("haploswift.sealing"))) {
+    sys.source(file.path(cache, "load.R"), envir = env)
+  } else {
+    Rcpp::sourceCpp(file.path(patch_dir, "allele_likelihood.cpp"), env = env, cacheDir = cache)
+  }
   env
 }
 

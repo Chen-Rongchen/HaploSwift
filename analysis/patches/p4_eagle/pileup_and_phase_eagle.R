@@ -1,4 +1,5 @@
 #!/usr/bin/env Rscript
+# 修改自 Numbat 的 pileup_and_phase.R，许可及版权见仓库根目录 LICENSE。
 
 library(optparse)
 
@@ -62,6 +63,7 @@ label = args$label
 samples = str_split(args$samples, ',')[[1]]
 outdir = args$outdir
 bams = str_split(args$bams, ',')[[1]]
+barcodes = NULL
 if (!is.null(args$barcodes)) {
     barcodes = str_split(args$barcodes, ',')[[1]]
 }
@@ -138,19 +140,19 @@ cmds = c()
 if (bulk) {
 
     for (i in 1:n_samples) {
-
+        sample = samples[i]
         bam_file = glue('{outdir}/pileup/{sample}/bam_path.tsv')
         sample_file = glue('{outdir}/pileup/{sample}/sample.tsv')
 
-        fwrite(list(bams[i]), bam_file)
-        fwrite(list(samples[i]), sample_file)
+        writeLines(bams[i], bam_file)
+        writeLines(sample, sample_file)
 
         cmd = glue(
             'cellsnp-lite',
-            '-S {bam_file}',
-            '-i {sample_file}',
-            '-O {outdir}/pileup/{samples[i]}',
-            '-R {snpvcf}',
+            '-S {shQuote(bam_file)}',
+            '-i {shQuote(sample_file)}',
+            '-O {shQuote(file.path(outdir, "pileup", sample))}',
+            '-R {shQuote(snpvcf)}',
             '-p {ncores}',
             '--minMAF 0',
             '--minCOUNT 2',
@@ -166,10 +168,10 @@ if (bulk) {
 
     cmd = glue(
             'cellsnp-lite',
-            '-S {bams}',
-            '-i {barcodes}',
-            '-O {outdir}/pileup/{samples}',
-            '-R {snpvcf}',
+            '-S {shQuote(bams)}',
+            '-i {shQuote(barcodes)}',
+            '-O {shQuote(file.path(outdir, "pileup", samples))}',
+            '-R {shQuote(snpvcf)}',
             '-p {ncores}',
             '--minMAF 0',
             '--minCOUNT 2',
@@ -185,15 +187,15 @@ if (bulk) {
 
         cmd = glue(
             'cellsnp-lite',
-            '-s {bams[i]}',
-            '-b {barcodes[i]}',
-            '-O {outdir}/pileup/{samples[i]}',
-            '-R {snpvcf}',
+            '-s {shQuote(bams[i])}',
+            '-b {shQuote(barcodes[i])}',
+            '-O {shQuote(file.path(outdir, "pileup", samples[i]))}',
+            '-R {shQuote(snpvcf)}',
             '-p {ncores}',
             '--minMAF 0',
             '--minCOUNT 2',
-            '--UMItag {UMItag[i]}',
-            '--cellTAG {cellTAG}',
+            '--UMItag {shQuote(UMItag[i])}',
+            '--cellTAG {shQuote(cellTAG)}',
             .sep = ' ')
 
         cmds = c(cmds, cmd)
@@ -206,11 +208,10 @@ cat('Running pileup\n')
 
 script = glue('{outdir}/run_pileup.sh')
 
-list(cmds) %>% fwrite(script, sep = '\n')
-
-system(glue('chmod +x {script}'))
-
-system(glue('sh {script} 2>&1 | tee {outdir}/pileup.log'), intern = FALSE)
+writeLines(c("#!/usr/bin/env bash", "set -e", cmds), script)
+pileup_log = file.path(outdir, "pileup.log")
+st = system2("bash", shQuote(script), stdout = pileup_log, stderr = pileup_log)
+if (!identical(as.integer(st), 0L)) stop("SNP pileup failed; see pileup.log")
 
 ## VCF creation
 cat('Creating VCFs\n')
@@ -246,24 +247,20 @@ cat('Running phasing\n')
 ## HaploSwift p4_eagle: concurrent chromosome scheduling (serial if eagle_concurrency <= 1)
 eagle_threads_eff = if (eagle_concurrency > 1) eagle_threads else ncores
 eagle_cmd = function(chr) {
-    paste(eagle,
-        glue('--numThreads {eagle_threads_eff}'),
-        glue('--vcfTarget {outdir}/phasing/{label}_chr{chr}.vcf.gz'),
-        glue('--vcfRef {paneldir}/chr{chr}.genotypes.bcf'),
-        glue('--geneticMapFile={gmap}'),
-        glue('--outPrefix {outdir}/phasing/{label}_chr{chr}.phased'),
-    sep = ' ')
+    target = file.path(outdir, "phasing", sprintf("%s_chr%d", label, chr))
+    paste(shQuote(eagle), "--numThreads", eagle_threads_eff,
+          "--vcfTarget", shQuote(paste0(target, ".vcf.gz")),
+          "--vcfRef", shQuote(file.path(paneldir, sprintf("chr%d.genotypes.bcf", chr))),
+          shQuote(paste0("--geneticMapFile=", gmap)),
+          "--outPrefix", shQuote(paste0(target, ".phased")))
 }
 
-cmds = lapply(1:22, function(chr){eagle_cmd(chr)})
+cmds = vapply(1:22, eagle_cmd, "")
 script = glue('{outdir}/run_phasing.sh')
 
 if (eagle_concurrency <= 1) {
-    list(cmds) %>% fwrite(script, sep = '\n')
-    system(glue('chmod +x {script}'))
-    st = tryCatch(system2(script, stdout = glue('{outdir}/phasing.log')),
-                  warning = function(w) stop('Phasing failed'))
-    if (!identical(as.integer(st), 0L)) stop('Phasing failed')
+    writeLines(c("#!/usr/bin/env bash", "set -e", cmds), script)
+    wrapper_args = character()
 } else {
     jobs_dir = glue('{outdir}/phasing/.eagle_jobs')
     logs_dir = glue('{outdir}/phasing/logs')
@@ -271,44 +268,21 @@ if (eagle_concurrency <= 1) {
     dir.create(logs_dir, recursive = TRUE, showWarnings = FALSE)
     for (chr in 1:22) {
         f = glue('{jobs_dir}/eagle_chr{chr}.sh')
-        writeLines(c('#!/usr/bin/env bash',
-                     glue('{cmds[[chr]]} > {logs_dir}/chr{chr}.log 2>&1')), f)
-        Sys.chmod(f, mode = '0755')
+        log = shQuote(file.path(logs_dir, sprintf("chr%d.log", chr)))
+        writeLines(c("#!/usr/bin/env bash", paste(cmds[chr], ">", log, "2>&1")), f)
     }
-    wrapper = script
-    tmpl = c(
+    writeLines(c(
         "#!/usr/bin/env bash",
-        "set -uo pipefail",
-        "JOBS=\"@@JOBS@@\"",
-        "CONC=\"@@CONC@@\"",
-        "OUTDIR=\"@@OUTDIR@@\"",
-        "LABEL=\"@@LABEL@@\"",
-        "FAIL=0",
-        "find \"$JOBS\" -name 'eagle_chr*.sh' -print0 | sort -z -V | xargs -0 -P \"$CONC\" -I{} bash \"{}\" || FAIL=1",
-        "if [ \"$FAIL\" -ne 0 ]; then",
-        "  echo \"Phasing failed: at least one chromosome job returned non-zero\"",
-        "  exit 1",
-        "fi",
-        "missing=0",
-        "for c in $(seq 1 22); do",
-        "  if [ ! -f \"$OUTDIR/${LABEL}_chr${c}.phased.vcf.gz\" ]; then",
-        "    echo \"missing chr$c\"",
-        "    missing=1",
-        "  fi",
-        "done",
-        "[ \"$missing\" -eq 0 ] || exit 1",
-        "exit 0"
-    )
-    txt = gsub('@@JOBS@@',   jobs_dir,                    tmpl, fixed = TRUE)
-    txt = gsub('@@CONC@@',   as.character(eagle_concurrency), txt, fixed = TRUE)
-    txt = gsub('@@OUTDIR@@', glue('{outdir}/phasing'),    txt,  fixed = TRUE)
-    txt = gsub('@@LABEL@@',  label,                       txt,  fixed = TRUE)
-    writeLines(txt, wrapper)
-    Sys.chmod(wrapper, mode = '0755')
-    st = tryCatch(system2(wrapper, stdout = glue('{outdir}/phasing.log')),
-                  warning = function(w) stop('Phasing failed'))
-    if (!identical(as.integer(st), 0L)) stop('Phasing failed')
+        "set -euo pipefail",
+        "printf '%s\\0' \"$1\"/eagle_chr{1..22}.sh | xargs -0 -n 1 -P \"$2\" bash"
+    ), script)
+    wrapper_args = c(jobs_dir, eagle_concurrency)
 }
+phasing_log = file.path(outdir, "phasing.log")
+st = system2("bash", shQuote(c(script, wrapper_args)), stdout = phasing_log, stderr = phasing_log)
+if (!identical(as.integer(st), 0L)) stop("Phasing failed; see phasing.log and phasing/logs")
+phased = file.path(outdir, "phasing", sprintf("%s_chr%d.phased.vcf.gz", label, 1:22))
+if (!all(file.exists(phased))) stop("Phasing output missing: ", paste(basename(phased[!file.exists(phased)]), collapse = ", "))
 
 ## Generate allele count dataframe
 cat('Generating allele count dataframes\n')

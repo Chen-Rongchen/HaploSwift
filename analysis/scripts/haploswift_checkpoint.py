@@ -14,7 +14,8 @@ STAGE_KEYS = {
     "allele": ["genome", "gmap"],
     "convert": ["gtf", "expression_rds"],
     "infer": ["count_rds", "allele_rds", "cells", "threads", "seed", "hmm_backend", "final_clone_filter_sha"],
-    "export": ["sample_id", "count_rds", "allele_rds", "cells", "starsolo_outdir"],
+    "export": ["label", "sample_id", "count_rds", "allele_rds", "cells", "starsolo_outdir",
+               "expression_dir", "export_dir", "delivery_mode", "export_schema", "completed_round"],
     # figures depend only on display settings, so plot tweaks never invalidate inference
     # sample_id is drawn in the figure title, so a label change must re-render;
     # the export outputs are covered by their own stage signature. A transient
@@ -47,6 +48,8 @@ def signature(stage, config):
         payload["pln_fit"] = config["pln_fit"]
     if stage == "infer" and config.get("engine") == "fixed_v02":
         payload["engine"] = "fixed_v02"
+    if stage == "infer" and config.get("benchmark"):
+        payload["benchmark"] = True
     raw = json.dumps(payload, sort_keys=True, default=str).encode()
     return hashlib.sha256(raw).hexdigest()
 

@@ -1,0 +1,471 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title description" width="180mm" height="96mm" viewBox="0 0 510.236220472 272.125984252" version="1.1">
+  <title id="title">HaploSwift workflow and computational optimizations</title>
+  <desc id="description">Only FASTQ enters STARsolo. Counts and the cell list reach the prepared interface. cellsnp-lite branches to SNP VCF and per-cell AD/DP. Eagle2 phases the prepared VCF. Allele assembly combines the phase with AD/DP. Prepared inputs can enter directly. Six Numbat inference steps run in sequence. First-round clones inform the second round. Teal tool names mark coordinate-streamed counting with cellsnp-lite and concurrent chromosome jobs with Eagle2, measured separately from timed inference. Teal inference headings mark optimized modules. Brown marks the NNI branch-length correction. The solid output arrow applies to the complete timed inference command.</desc>
+  <g id="background">
+    <rect x="0" y="0" width="510.23622047244095" height="272.12598425196853" fill="#FFFFFF" stroke="none" stroke-width="0.5" />
+  </g>
+  <g id="header">
+    <text id="panel-letter" x="9.64" y="17" font-family="Arial" font-size="14" font-weight="bold" text-anchor="start" fill="#263746">a</text>
+    <text id="panel-title" x="29.75" y="17" font-family="Arial" font-size="9.6" text-anchor="start" fill="#263746">HaploSwift workflow and computational optimizations</text>
+  </g>
+  <g id="data-flow">
+    <g id="edge-fastq-star" data-from="fastq" data-to="starsolo">
+      <path d="M78,38 L78,44" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(78 44) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-star-common" data-from="starsolo" data-to="common-data">
+      <path d="M78,52.5 L78,59" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(78 59) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-bam-common" data-from="bam-counts" data-to="common-data">
+      <path d="M255,38 L255,59" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(255 59) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-prepared-direct" data-from="prepared-direct-input" data-to="prepared-interface">
+      <path d="M432,38 L432,150" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(432 150) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-common-expression" data-from="common-data" data-to="expression-data">
+      <path d="M71,72 L71,128" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(71 128) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-common-pileup" data-from="common-data" data-to="cellsnp">
+      <path d="M125,72 L125,87" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(125 87) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-pileup-fork" data-from="cellsnp" data-to="pileup-split">
+      <path d="M147.6,92 L158,92" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+    </g>
+    <g id="edge-fork-vcf" data-from="pileup-split" data-to="snp-vcf">
+      <path d="M158,92 L171,92" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(171 92) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-fork-depths" data-from="pileup-split" data-to="depths">
+      <path d="M158,92 L158,112 L171,112" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(171 112) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-vcf-format" data-from="snp-vcf" data-to="vcf-prep">
+      <path d="M211,92 L222.3,92" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(222.3 92) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-format-eagle" data-from="vcf-prep" data-to="eagle">
+      <path d="M261.6,92 L274,92" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(274 92) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-eagle-phase" data-from="eagle" data-to="phased-vcf">
+      <path d="M305.3,92 L324,92" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(324 92) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-phase-assemble" data-from="phased-vcf" data-to="assembly">
+      <path d="M361,98 L361,106.5" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(361 106.5) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-depths-assemble" data-from="depths" data-to="assembly">
+      <path d="M240,112 L329,112" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(329 112) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-assemble-counts" data-from="assembly" data-to="phased-alleles">
+      <path d="M361,117.5 L361,128" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(361 128) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-expression-interface" data-from="expression-data" data-to="prepared-interface">
+      <path d="M71,142 L71,150" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(71 150) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-alleles-interface" data-from="phased-alleles" data-to="prepared-interface">
+      <path d="M361,142 L361,150" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(361 150) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-interface-inference" data-from="prepared-interface" data-to="hmm">
+      <path d="M47.5,165 L47.5,186" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(47.5 186) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="pileup-split">
+      <circle cx="158" cy="92" r="1.27" fill="#435767" stroke="none" stroke-width="0.7" />
+    </g>
+    <g id="edge-hmm-scoring" data-from="hmm" data-to="scoring">
+      <path d="M86,201.8 L97,201.8" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(97 201.8) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-scoring-posterior" data-from="scoring" data-to="posterior">
+      <path d="M184,201.8 L195,201.8" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(195 201.8) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-posterior-seed" data-from="posterior" data-to="seed">
+      <path d="M264,201.8 L275,201.8" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(275 201.8) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-seed-nni" data-from="seed" data-to="nni">
+      <path d="M337,201.8 L348,201.8" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(348 201.8) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="edge-nni-clone" data-from="nni" data-to="clone">
+      <path d="M419,201.8 L430,201.8" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(430 201.8) rotate(0)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+  </g>
+  <g id="input-options">
+    <g id="fastq">
+      <rect x="9" y="22" width="138" height="16" fill="#F5F8FA" stroke="#A5B3BC" stroke-width="0.5" />
+      <g id="icon-fastq" transform="translate(52 30) scale(0.92)">
+        <rect x="-12" y="-5" width="2.4" height="2" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="-9.1" y="-5" width="2.3" height="2" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <path d="M-5.9,-4 L4,-4" stroke="#435767" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <rect x="-9" y="-1" width="2.4" height="2" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="-6.1" y="-1" width="2.3" height="2" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <path d="M-2.9,0 L10,0" stroke="#435767" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <rect x="-12" y="3" width="2.4" height="2" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="-9.1" y="3" width="2.3" height="2" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <path d="M-5.9,4 L5,4" stroke="#435767" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      </g>
+      <text x="70" y="33" font-family="Arial" font-size="8.5" text-anchor="start" fill="#263746">10x FASTQ</text>
+    </g>
+    <g id="bam-counts">
+      <rect x="186" y="22" width="138" height="16" fill="#F5F8FA" stroke="#A5B3BC" stroke-width="0.5" />
+      <g id="icon-bam-counts" transform="translate(222 30) scale(0.92)">
+        <path d="M-13,4 L-1,4" stroke="#7A8B99" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-12,-3.8 L-5.6,-3.8" stroke="#435767" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-8,-1 L-1.5,-1" stroke="#435767" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-11,1.7 L-4,1.7" stroke="#435767" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <rect x="2.0" y="-4.9" width="2.6" height="2.6" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="5.2" y="-4.9" width="2.6" height="2.6" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="8.4" y="-4.9" width="2.6" height="2.6" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="2.0" y="-1.7000000000000002" width="2.6" height="2.6" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="5.2" y="-1.7000000000000002" width="2.6" height="2.6" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="8.4" y="-1.7000000000000002" width="2.6" height="2.6" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="2.0" y="1.5" width="2.6" height="2.6" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="5.2" y="1.5" width="2.6" height="2.6" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="8.4" y="1.5" width="2.6" height="2.6" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+      </g>
+      <text x="240" y="33" font-family="Arial" font-size="8.5" text-anchor="start" fill="#263746">BAM + counts</text>
+    </g>
+    <g id="prepared-direct-input">
+      <rect x="363" y="22" width="138" height="16" fill="#F5F8FA" stroke="#A5B3BC" stroke-width="0.5" />
+      <g id="icon-prepared-direct-input" transform="translate(402 30) scale(0.92)">
+        <path d="M-9,-5.4 h8 l2.5,2.5 v6.2 h-10.5 Z" stroke="#435767" stroke-width="0.68" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF" />
+        <path d="M-7,-1.2 L-1.5,-1.2" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-7,0.6 L-3,0.6" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-5.5,-4 h8 l2.5,2.5 v6.2 h-10.5 Z" stroke="#435767" stroke-width="0.68" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF" />
+        <path d="M-3.5,0.2 L2,0.2" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-3.5,2 L0.5,2" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-2,-2.6 h8 l2.5,2.5 v6.2 h-10.5 Z" stroke="#435767" stroke-width="0.68" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF" />
+        <path d="M0,1.6 L5.5,1.6" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M0,3.4 L4,3.4" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      </g>
+      <text x="420" y="33" font-family="Arial" font-size="8.5" text-anchor="start" fill="#263746">Prepared inputs</text>
+    </g>
+  </g>
+  <g id="upstream-preparation">
+    <g id="starsolo">
+      <text x="78" y="51.25" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">STARsolo</text>
+    </g>
+    <g id="common-data">
+      <rect x="9" y="59" width="391" height="13" fill="#F0F4F7" stroke="#A5B3BC" stroke-width="0.5" />
+      <text x="204.5" y="68.65" font-family="Arial" font-size="8.5" text-anchor="middle" fill="#263746">BAM, expression counts and cell list</text>
+    </g>
+    <text id="pileup-input-label" x="131" y="81.9" font-family="Arial" font-size="8" text-anchor="start" fill="#596C79">BAM + cell list</text>
+    <g id="cellsnp" data-preparation-optimization="coordinate-streaming">
+      <title>Coordinate streaming for allele counting</title>
+      <text x="125" y="94.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#0E7C7B">cellsnp-lite</text>
+    </g>
+    <g id="snp-vcf">
+      <rect x="171" y="86" width="40" height="12" fill="#F0F4F7" stroke="none" stroke-width="0.5" />
+      <text x="191.0" y="94.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">SNP VCF</text>
+    </g>
+    <g id="phased-vcf">
+      <rect x="324" y="86" width="74" height="12" fill="#F0F4F7" stroke="none" stroke-width="0.5" />
+      <text x="361.0" y="94.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">Phased VCF</text>
+    </g>
+    <g id="vcf-prep">
+      <text x="242" y="94.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">VCF prep</text>
+    </g>
+    <g id="eagle" data-preparation-optimization="concurrent-chromosome-jobs">
+      <title>Concurrent chromosome jobs for phasing</title>
+      <text x="290" y="94.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#0E7C7B">Eagle2</text>
+    </g>
+    <g id="depths">
+      <rect x="171" y="106" width="69" height="12" fill="#F0F4F7" stroke="none" stroke-width="0.5" />
+      <text x="205.5" y="114.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">Per-cell AD/DP</text>
+    </g>
+    <g id="assembly">
+      <text x="361" y="114.85" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">Allele assembly</text>
+    </g>
+    <g id="expression-data">
+      <rect x="9" y="128" width="138" height="14" fill="#F0F4F7" stroke="none" stroke-width="0.5" />
+      <g id="icon-expression-data" transform="translate(22 135) scale(0.94)">
+        <rect x="-8.6" y="-5.2" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-5.1" y="-5.2" width="2.9" height="2.23" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <rect x="-1.5999999999999996" y="-5.2" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="1.9000000000000004" y="-5.2" width="2.9" height="2.23" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="5.4" y="-5.2" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-8.6" y="-2.4000000000000004" width="2.9" height="2.23" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="-5.1" y="-2.4000000000000004" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-1.5999999999999996" y="-2.4000000000000004" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="1.9000000000000004" y="-2.4000000000000004" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="5.4" y="-2.4000000000000004" width="2.9" height="2.23" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <rect x="-8.6" y="0.39999999999999947" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-5.1" y="0.39999999999999947" width="2.9" height="2.23" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <rect x="-1.5999999999999996" y="0.39999999999999947" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="1.9000000000000004" y="0.39999999999999947" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="5.4" y="0.39999999999999947" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-8.6" y="3.1999999999999984" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-5.1" y="3.1999999999999984" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="-1.5999999999999996" y="3.1999999999999984" width="2.9" height="2.23" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="1.9000000000000004" y="3.1999999999999984" width="2.9" height="2.23" fill="#EDF1F3" stroke="none" stroke-width="0.5" />
+        <rect x="5.4" y="3.1999999999999984" width="2.9" height="2.23" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+      </g>
+      <text x="35" y="137.85" font-family="Arial" font-size="8" text-anchor="start" fill="#263746">Expression counts + cell list</text>
+    </g>
+    <g id="phased-alleles">
+      <rect x="298" y="128" width="126" height="14" fill="#F0F4F7" stroke="none" stroke-width="0.5" />
+      <g id="icon-phased-alleles" transform="translate(314 135) scale(0.94)">
+        <path d="M-11,-2.8 L11,-2.8" stroke="#7A8B99" stroke-width="0.72" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <circle cx="-7.0" cy="-2.8" r="1.12" fill="#435767" stroke="#435767" stroke-width="0.68" />
+        <circle cx="-1.125" cy="-2.8" r="1.12" fill="#435767" stroke="#435767" stroke-width="0.68" />
+        <circle cx="1.125" cy="-2.8" r="1.12" fill="#435767" stroke="#435767" stroke-width="0.68" />
+        <circle cx="7.0" cy="-2.8" r="1.12" fill="#435767" stroke="#435767" stroke-width="0.68" />
+        <path d="M-11,2.8 L11,2.8" stroke="#7A8B99" stroke-width="0.72" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <circle cx="-8.125" cy="2.8" r="1.12" fill="#FFFFFF" stroke="#435767" stroke-width="0.68" />
+        <circle cx="-5.875" cy="2.8" r="1.12" fill="#FFFFFF" stroke="#435767" stroke-width="0.68" />
+        <circle cx="0.0" cy="2.8" r="1.12" fill="#FFFFFF" stroke="#435767" stroke-width="0.68" />
+        <circle cx="5.875" cy="2.8" r="1.12" fill="#FFFFFF" stroke="#435767" stroke-width="0.68" />
+        <circle cx="8.125" cy="2.8" r="1.12" fill="#FFFFFF" stroke="#435767" stroke-width="0.68" />
+      </g>
+      <text x="331" y="137.85" font-family="Arial" font-size="8" text-anchor="start" fill="#263746">Phased allele counts</text>
+    </g>
+  </g>
+  <g id="prepared-interface">
+    <rect x="9" y="150" width="492" height="15" fill="#F5F8FA" stroke="#435767" stroke-width="0.65" />
+    <text x="255" y="160.7" font-family="Arial" font-size="9" text-anchor="middle" fill="#263746">Prepared inference inputs</text>
+  </g>
+  <g id="timed-inference">
+    <g id="command-launch-boundary">
+      <path d="M9,176 H43.5 M51.5,176 H434" stroke="#7A8B99" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="3.2 2.9" />
+      <text x="501" y="178.65" font-family="Arial" font-size="8.5" text-anchor="end" fill="#596C79">Timed inference</text>
+    </g>
+    <g id="hmm" data-status="performance">
+      <rect x="9" y="186" width="77" height="32" fill="#FFFFFF" stroke="#A5B3BC" stroke-width="0.56" />
+      <path d="M9.3,186.12 L85.7,186.12" stroke="#0E7C7B" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g id="icon-hmm" transform="translate(47.5 196) scale(1)">
+        <path d="M-13,5.6 L13,5.6" stroke="#A5B3BC" stroke-width="0.55" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <path d="M-13,2.4 H-7 V-1.5 H-1 V-5.1 H5 V1.1 H9 V-1.1 H13" stroke="#435767" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      </g>
+      <text x="47.5" y="212.7" font-family="Arial" font-size="8" text-anchor="middle" fill="#0E7C7B">Pseudobulk HMM</text>
+    </g>
+    <g id="scoring" data-status="performance">
+      <rect x="97" y="186" width="87" height="32" fill="#FFFFFF" stroke="#A5B3BC" stroke-width="0.56" />
+      <path d="M97.3,186.12 L183.7,186.12" stroke="#0E7C7B" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g id="icon-scoring" transform="translate(140.5 196) scale(1)">
+        <rect x="-10.2" y="-5.6" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-6.039999999999999" y="-5.6" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="-1.879999999999999" y="-5.6" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="2.280000000000001" y="-5.6" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="6.440000000000001" y="-5.6" width="3.65" height="2.42" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="-10.2" y="-2.6499999999999995" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-6.039999999999999" y="-2.6499999999999995" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="-1.879999999999999" y="-2.6499999999999995" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="2.280000000000001" y="-2.6499999999999995" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="6.440000000000001" y="-2.6499999999999995" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-10.2" y="0.3000000000000007" width="3.65" height="2.42" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="-6.039999999999999" y="0.3000000000000007" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-1.879999999999999" y="0.3000000000000007" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="2.280000000000001" y="0.3000000000000007" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="6.440000000000001" y="0.3000000000000007" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="-10.2" y="3.2500000000000018" width="3.65" height="2.42" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="-6.039999999999999" y="3.2500000000000018" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-1.879999999999999" y="3.2500000000000018" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="2.280000000000001" y="3.2500000000000018" width="3.65" height="2.42" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="6.440000000000001" y="3.2500000000000018" width="3.65" height="2.42" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+      </g>
+      <text x="140.5" y="212.7" font-family="Arial" font-size="8" text-anchor="middle" fill="#0E7C7B">Per-cell CNV scoring</text>
+    </g>
+    <g id="posterior" data-status="inherited">
+      <rect x="195" y="186" width="69" height="32" fill="#FFFFFF" stroke="#A5B3BC" stroke-width="0.56" />
+      <path d="M195.3,186.12 L263.7,186.12" stroke="#435767" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g id="icon-posterior" transform="translate(229.5 196) scale(1)">
+        <path d="M-12,5.6 L12,5.6" stroke="#435767" stroke-width="0.63" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <rect x="-10.48" y="3.7" width="2.96" height="1.5" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <rect x="-5.98" y="0.7999999999999998" width="2.96" height="4.4" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <rect x="-1.48" y="-6.3" width="2.96" height="11.5" fill="#435767" stroke="none" stroke-width="0.5" />
+        <rect x="3.02" y="-1.0" width="2.96" height="6.2" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+        <rect x="7.52" y="2.9000000000000004" width="2.96" height="2.3" fill="#7A8B99" stroke="none" stroke-width="0.5" />
+      </g>
+      <text x="229.5" y="212.7" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">Joint posterior</text>
+    </g>
+    <g id="seed" data-status="performance">
+      <rect x="275" y="186" width="62" height="32" fill="#FFFFFF" stroke="#A5B3BC" stroke-width="0.56" />
+      <path d="M275.3,186.12 L336.7,186.12" stroke="#0E7C7B" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g id="icon-seed" transform="translate(306 196) scale(1)">
+        <path d="M-11,0 H-7 M-7,-3.5 V3.5 M-7,-3.5 H2 V-5.7 H9 M2,-3.5 V-1.5 H9 M-7,3.5 H9" stroke="#405A70" stroke-width="1.02" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <circle cx="-11" cy="0" r="0.86" fill="#405A70" stroke="none" stroke-width="0.7" />
+      </g>
+      <text x="306.0" y="212.7" font-family="Arial" font-size="8" text-anchor="middle" fill="#0E7C7B">Seed tree</text>
+    </g>
+    <g id="nni" data-status="correctness">
+      <rect x="348" y="186" width="71" height="32" fill="#FFFFFF" stroke="#A5B3BC" stroke-width="0.56" />
+      <path d="M348.3,186.12 L418.7,186.12" stroke="#8A5A23" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g id="icon-nni" transform="translate(383.5 196) scale(1)">
+        <g transform="translate(-14 0)">
+          <path d="M-8,-5.15 L-2.7,0" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M-8,5.15 L-2.7,0" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M8,-5.15 L2.7,0" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M8,5.15 L2.7,0" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M-2.7,0 L2.7,0" stroke="#8A5A23" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <circle cx="-8" cy="-5.15" r="1.18" fill="#435767" stroke="#435767" stroke-width="0.6" />
+          <rect x="-9.13" y="4.02" width="2.26" height="2.26" fill="#FFFFFF" stroke="#435767" stroke-width="0.64" />
+          <circle cx="8" cy="-5.15" r="1.16" fill="#FFFFFF" stroke="#435767" stroke-width="0.64" />
+          <rect x="6.87" y="4.02" width="2.26" height="2.26" fill="#435767" stroke="#435767" stroke-width="0.64" />
+        </g>
+        <g transform="translate(14 0)">
+          <path d="M-8,-5.15 L0,-2.1" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M-8,5.15 L0,2.1" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M8,-5.15 L0,-2.1" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M8,5.15 L0,2.1" stroke="#435767" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <path d="M0,-2.1 L0,2.1" stroke="#8A5A23" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <circle cx="-8" cy="-5.15" r="1.18" fill="#435767" stroke="#435767" stroke-width="0.6" />
+          <rect x="-9.13" y="4.02" width="2.26" height="2.26" fill="#FFFFFF" stroke="#435767" stroke-width="0.64" />
+          <circle cx="8" cy="-5.15" r="1.16" fill="#FFFFFF" stroke="#435767" stroke-width="0.64" />
+          <rect x="6.87" y="4.02" width="2.26" height="2.26" fill="#435767" stroke="#435767" stroke-width="0.64" />
+        </g>
+        <path d="M-3.2,0 H3.3 M1.4,-1.6 L3.4,0 L1.4,1.6" stroke="#7A8B99" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      </g>
+      <text x="383.5" y="212.7" font-family="Arial" font-size="8" text-anchor="middle" fill="#8A5A23">NNI</text>
+    </g>
+    <g id="clone" data-status="inherited">
+      <rect x="430" y="186" width="71" height="32" fill="#FFFFFF" stroke="#A5B3BC" stroke-width="0.56" />
+      <path d="M430.3,186.12 L500.7,186.12" stroke="#435767" stroke-width="0.98" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g id="icon-clone" transform="translate(465.5 196) scale(1)">
+        <path d="M-11,-3.35 h-1.8 v6.15 h1.8" stroke="#435767" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <rect x="-10.0" y="-2.7" width="2.38" height="2.1" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-7.35" y="-2.7" width="2.38" height="2.1" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="-4.7" y="-2.7" width="2.38" height="2.1" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="-10.0" y="0.0" width="2.38" height="2.1" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="-7.35" y="0.0" width="2.38" height="2.1" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="-4.7" y="0.0" width="2.38" height="2.1" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <path d="M3,-4.700000000000001 h-1.8 v8.850000000000001 h1.8" stroke="#435767" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+        <rect x="4.0" y="-4.050000000000001" width="2.38" height="2.1" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="6.65" y="-4.050000000000001" width="2.38" height="2.1" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="9.3" y="-4.050000000000001" width="2.38" height="2.1" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="4.0" y="-1.3500000000000005" width="2.38" height="2.1" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="6.65" y="-1.3500000000000005" width="2.38" height="2.1" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="9.3" y="-1.3500000000000005" width="2.38" height="2.1" fill="#C8524A" stroke="none" stroke-width="0.5" />
+        <rect x="4.0" y="1.3499999999999996" width="2.38" height="2.1" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+        <rect x="6.65" y="1.3499999999999996" width="2.38" height="2.1" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        <rect x="9.3" y="1.3499999999999996" width="2.38" height="2.1" fill="#C8524A" stroke="none" stroke-width="0.5" />
+      </g>
+      <text x="465.5" y="212.7" font-family="Arial" font-size="8" text-anchor="middle" fill="#263746">Clone inference</text>
+    </g>
+    <g id="iteration">
+      <g id="edge-round-feedback" data-from="clone" data-to="hmm">
+        <path d="M465.5,218 L465.5,232 L47.5,232 L47.5,218" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="2.5 2.35" />
+        <g transform="translate(47.5 218) rotate(-90)">
+          <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+        </g>
+      </g>
+      <text x="256" y="228.55" font-family="Arial" font-size="8" text-anchor="middle" fill="#435767">Clone-informed refinement</text>
+    </g>
+  </g>
+  <g id="outputs">
+    <path d="M9,236.5 V240 H501 V236.5" stroke="#7A8B99" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+    <g id="edge-complete-outputs" data-from="timed-inference" data-to="output-band">
+      <path d="M255,240 L255,247" stroke="#435767" stroke-width="0.76" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+      <g transform="translate(255 247) rotate(90)">
+        <path d="M0,0 L-3.3,-1.75 L-3.3,1.75 Z" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" fill="#435767" />
+      </g>
+    </g>
+    <g id="output-band">
+      <rect x="9" y="247" width="492" height="19" fill="#F5F8FA" stroke="#A5B3BC" stroke-width="0.5" />
+      <text x="14" y="259.4" font-family="Arial" font-size="8.5" text-anchor="start" fill="#263746">Outputs</text>
+      <g id="out-profiles">
+        <g id="icon-out-profiles" transform="translate(83 256.5) scale(0.96)">
+          <rect x="-10" y="-3.6" width="4.65" height="2.8" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+          <rect x="-5" y="-3.6" width="6.65" height="2.8" fill="#C8524A" stroke="none" stroke-width="0.5" />
+          <rect x="2" y="-3.6" width="2.9499999999999997" height="2.8" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+          <rect x="5.3" y="-3.6" width="4.3500000000000005" height="2.8" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+          <rect x="-10" y="1.2" width="2.65" height="2.8" fill="#4A7AB5" stroke="none" stroke-width="0.5" />
+          <rect x="-7" y="1.2" width="5.65" height="2.8" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+          <rect x="-1" y="1.2" width="6.8500000000000005" height="2.8" fill="#C8524A" stroke="none" stroke-width="0.5" />
+          <rect x="6.2" y="1.2" width="3.4499999999999997" height="2.8" fill="#F0EDE5" stroke="none" stroke-width="0.5" />
+        </g>
+        <text x="99" y="259.4" font-family="Arial" font-size="8" text-anchor="start" fill="#263746">CNV profiles</text>
+      </g>
+      <g id="out-classes">
+        <g id="icon-out-classes" transform="translate(204 256.5) scale(0.96)">
+          <circle cx="-4.5" cy="0" r="3.55" fill="#FFFFFF" stroke="#435767" stroke-width="0.8" />
+          <circle cx="-4.5" cy="0" r="1" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="4.5" cy="0" r="3.55" fill="#435767" stroke="#435767" stroke-width="0.8" />
+          <circle cx="4.5" cy="0" r="1" fill="#FFFFFF" stroke="none" stroke-width="0.7" />
+        </g>
+        <text x="220" y="259.4" font-family="Arial" font-size="8" text-anchor="start" fill="#263746">Cell classes</text>
+      </g>
+      <g id="out-clones">
+        <g id="icon-out-clones" transform="translate(318 256.5) scale(0.96)">
+          <circle cx="-5.6" cy="0" r="4.45" fill="#FFFFFF" stroke="#7A8B99" stroke-width="0.75" />
+          <circle cx="-7.0" cy="-0.6" r="1.02" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="-4.3" cy="-1.35" r="1.02" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="-5.6" cy="1.65" r="1.02" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="5.6" cy="0" r="4.45" fill="#FFFFFF" stroke="#7A8B99" stroke-width="0.75" />
+          <circle cx="4.449999999999999" cy="-0.9" r="1.02" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="6.75" cy="0.95" r="1.02" fill="#435767" stroke="none" stroke-width="0.7" />
+        </g>
+        <text x="334" y="259.4" font-family="Arial" font-size="8" text-anchor="start" fill="#263746">Clones</text>
+      </g>
+      <g id="out-trees">
+        <g id="icon-out-trees" transform="translate(421 256.5) scale(0.96)">
+          <path d="M-10,0 H-6 M-6,-3.1 V3.4 M-6,-3.1 H-1 M-1,-5.2 V-1.1 M-1,-5.2 H7 M-1,-1.1 H3 M3,-2.55 V.4 M3,-2.55 H7 M3,.4 H7 M-6,3.4 H1 M1,2.1 V5 M1,2.1 H7 M1,5 H7" stroke="#435767" stroke-width="0.77" stroke-linejoin="round" stroke-linecap="round" fill="none" />
+          <circle cx="7.45" cy="-5.2" r="0.8" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="7.45" cy="-2.55" r="0.8" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="7.45" cy="0.4" r="0.8" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="7.45" cy="2.1" r="0.8" fill="#435767" stroke="none" stroke-width="0.7" />
+          <circle cx="7.45" cy="5" r="0.8" fill="#435767" stroke="none" stroke-width="0.7" />
+        </g>
+        <text x="438" y="259.4" font-family="Arial" font-size="8" text-anchor="start" fill="#263746">Cell trees</text>
+      </g>
+    </g>
+  </g>
+</svg>

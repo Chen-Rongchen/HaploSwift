@@ -24,12 +24,14 @@ jobs:
         with:
           pixi-version: v0.76.2
           run-install: false
-      - run: pixi run smoke
-      - run: pixi run test
+      - run: pixi run --locked smoke
+      - run: pixi run --locked test
+      - run: pixi run --locked test-native
 
   release-check:
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.head_ref == 'release/v0.2.9-candidate') ||
       (github.event_name == 'push' && github.ref_name == 'main' &&
       startsWith(github.event.head_commit.message, 'release: '))
     needs: smoke
@@ -45,17 +47,20 @@ jobs:
           run-install: false
       - name: Install system tools
         run: |
+          sudo add-apt-repository --yes --no-update multiverse
           sudo apt-get update
-          sudo apt-get install -y patch unzip zip fonts-liberation
+          echo 'ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true' | sudo debconf-set-selections
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y patch unzip zip zstd fontconfig poppler-utils ttf-mscorefonts-installer
+          fc-match -f '%{family}\n' Arial | grep -Fx Arial
+          fc-match -f '%{family}\t%{weight}\n' 'Arial:style=Bold' | grep -Fx $'Arial\t200'
+          pdftoppm -v
       - name: Verify Pixi locks
         run: |
           pixi lock --check
           pixi lock --check --manifest-path analysis/patches/pln_fit_reuse/toolchain/pixi.toml
-      - run: pixi install
-      - run: pixi run test-native
-      - run: pixi run Rscript --vanilla analysis/scripts/test_inference_status.R
-      - run: pixi run example-atc2
-      - run: pixi run verify-atc2
+      - run: pixi install --locked
+      - run: pixi run --locked example-atc2
+      - run: pixi run --locked verify-atc2
       - name: Verify optimized provenance
         run: |
           pixi run python analysis/scripts/verify_package.py \
@@ -68,16 +73,20 @@ jobs:
 
           version = tomllib.loads(Path("pixi.toml").read_text())["workspace"]["version"]
           manifest = json.loads(Path("results/ATC2_example/package/run/manifest.json").read_text())
-          assert manifest["inference"] == {
+          expected = {
               "engine": "optimized", "implementation": "fixed_v02",
               "haploswift_version": version, "numbat_version": "1.5.2",
+              "completed_round": 2,
           }
+          assert all(manifest["inference"][key] == value for key, value in expected.items())
+          assert manifest["delivery_mode"] == "full" and manifest["delivery_complete"]
           PY
       - name: Verify and render paper figures
         run: |
           (cd paper/benchmarks/records && sha256sum --check SHA256SUMS)
-          pixi run plot-paper
-          test -s paper/figures/Fig3.pdf
+          (cd paper/figures && awk '$2 ~ /^source\//' scaling-render.sha256 | sha256sum --check --strict -)
+          pixi run --locked plot-paper
+          pixi run --locked python paper/figures/verify_render.py
           (cd paper/figures && bash package.sh)
       - name: Build release archive
         run: |

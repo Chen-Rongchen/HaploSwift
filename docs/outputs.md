@@ -1,6 +1,6 @@
 # Output files
 
-A complete run writes the two inference rounds to `numbat/` and publishes the final delivery to `package/`. Paths below are relative to the run output directory.
+A complete run writes the inference rounds to `numbat/` and publishes the final delivery to `package/`. The default Numbat 1.5.2 settings run two rounds. Paths below are relative to the run output directory.
 
 | File | Use |
 | --- | --- |
@@ -15,9 +15,11 @@ A complete run writes the two inference rounds to `numbat/` and publishes the fi
 
 `NOT_EVALUATED` marks a listed cell without the information needed for an exported per-cell call, for example where phased allele evidence is absent. Treat such a cell as missing when counting classifications. Clone IDs identify groups within a run. Compare cells assigned to each group when matching clones across runs.
 
-Check `sample_status`, `n_evaluated_cells`, `n_not_evaluated`, `table_export_complete`, `plot_status` and `delivery_complete` in the manifest. For new inference runs, the `inference` object carries the engine, internal implementation and HaploSwift version recorded by the inference checkpoint. The optimized engine verifies Numbat 1.5.2; native signatures are in `profile/fixed_functions.tsv` and `profile/fixed_binaries.tsv`. Historical exports may lack the `inference` object.
+Check `sample_status`, `n_evaluated_cells`, `n_not_evaluated`, `table_export_complete`, `plot_status` and `delivery_complete` in the manifest. For new inference runs, the `inference` object carries the engine, software version and `completed_round` recorded after successful inference. Export and figures use that round. The optimized engine verifies Numbat 1.5.2 and records native signatures in `profile/fixed_functions.tsv` and `profile/fixed_binaries.tsv`. Historical exports may lack the `inference` object.
 
-For a complete delivery, the verifier checks required files, registered hashes and plotting provenance.
+The manifest declares `delivery_mode`. The `data` mode applies to `--no-plots` runs and standalone `haploswift export`. It requires the exported tables and any requested inputs copied to the package. The `full` mode also requires the six PDF and PNG files and their plotting provenance. The figures stage registers these files and updates the delivery to `full`.
+
+The verifier checks the required files and registered hashes for the declared mode. The manifest and its QC summary copy are metadata and are excluded from their own hash list.
 
 ```bash
 pixi run python analysis/scripts/verify_package.py \
@@ -30,13 +32,21 @@ pixi run python analysis/scripts/verify_package.py \
 | Field or file | Definition |
 | --- | --- |
 | `chrom`, `start`, `end` in `segments.tsv.gz` | GRCh38 coordinates, one-based and end-inclusive. An interval covers `end - start + 1` bases. |
-| `cell_segment_states.tsv.gz` | Round-two candidate states mapped to consensus segments for evaluated cells. The `segment_id` may include a state suffix after `\|`. `p_cnv` comes from the joint posterior table. |
+| `cell_segment_states.tsv.gz` | Candidate states from the recorded final round, mapped to consensus segments for evaluated cells. The `segment_id` may include a state suffix after `\|`. `p_cnv` comes from the joint posterior table. |
 | `cell_segment_final.tsv.gz` | One reported state per evaluated cell and physical interval. The exporter removes the state suffix, selects the candidate with the greatest `p_cnv` and keeps the first encountered candidate on an exact tie. Use the physical ID to match coordinates in the consensus table. |
 | `cnv_state` | Numbat event type from the joint posterior record, such as `amp`, `bamp`, `del`, `bdel`, `loh` or `neu`. This field describes the reported event type. |
-| `cnv_burden` | Per-cell fraction. The numerator is the union length in bases of amplified or deleted intervals, grouped by chromosome. The denominator is the sum of interval lengths after keeping the first round-two joint posterior row for each cell, chromosome and upstream segment key. Copy-neutral LOH contributes only to the denominator. The field is blank for unevaluated cells or a missing denominator. |
+| `cnv_burden` | Per-cell fraction computed from the exported round's joint posterior records. The numerator is the sum across chromosomes of the union lengths of amplified or deleted intervals. The denominator is the sum across chromosomes of the union lengths of all evaluable intervals in those records. Coordinates are one-based and end-inclusive. Overlapping and multi-allelic intervals contribute each base once to each union. Copy-neutral LOH contributes only to the denominator. The field is blank for unevaluated cells or a missing denominator. |
 
 Keep `NOT_EVALUATED` cells as missing in classification, burden and clone summaries. Report their count alongside the evaluated denominator.
 
 ## Samples with no retained CNV
 
 When Numbat returns normally after LLR or entropy filtering removes the available events, HaploSwift writes `profile/inference_status.json` with `status: NO_CNV`, the filter in `reason` and the upstream message. The CLI exits successfully and skips export and figures. This is a sample-level outcome. Any completed intermediate round files remain in `numbat/`.
+
+## Successful inference and benchmark checks
+
+`profile/inference_status.json` records `SUCCESS` and `completed_round` after Numbat returns successfully and the inference result has been written. An interrupted run returns a failure and leaves no success record. Retrying inference archives any previous inference files and logs in a `previous-inference-*` directory.
+
+In ordinary optimized runs, permitted PLN reference fallbacks are recorded in `profile/pln_fit_summary.tsv` and `pln_fallbacks` in the status. Experimental runs can opt into `HAPLOSWIFT_BENCHMARK=1` to require two rounds and enforce the optimized benchmark's handoff and zero-fallback checks.
+
+`benchmark.tsv` provides diagnostics for the current run. The stage PSS columns use live process-tree samples in `logs/<stage>/profile/tree_pss.tsv`. Each sample counts a process by PID and start time. The formal paper measurements and their separate collection method are documented in the [benchmark records](../paper/benchmarks/README.md).

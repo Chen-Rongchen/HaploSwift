@@ -1,25 +1,24 @@
-# HaploSwift 论文图件
+# Paper figures
 
-从项目根目录安装锁定环境并重绘英文 PDF。所有图均为 180 mm 宽。绘图只读取随附 TSV。当前图源包含 TNBC1 五对、SNU601 三对、Melanoma 10K 三对，以及 2.5K、5K、7.5K 各一对的规模验证。独立 ZIP 使用同一 GitHub 审阅分支的 `pixi.toml` 和 `pixi.lock`，可将解压内容放入检出的 `paper/figures/` 再运行以下命令。
+The frozen r70 sources reproduce Figures 1–4 and S1–S4. Each figure is 180 mm wide and is generated as an SVG, a single-page PDF and a 600 dpi PNG. The drawings use Arial, including Arial Bold for panel letters.
 
-```bash
-pixi install
-pixi run plot-paper
+From the repository root, install the locked environment and render:
+
+```sh
+pixi install --locked
+pixi run --locked plot-paper
+pixi run --locked python paper/figures/verify_render.py
 ```
 
-| 图 | 读图要点 |
-|---|---|
-| Fig. 1 | FASTQ 准备与推断计时边界、三类实现改动、372 次固定参数求积相对独立参照的绝对误差。 |
-| Fig. 2 | 每个点对应一次正式运行或配对。A、B 的标题统计量分别取两臂耗时中位数之比与 1 减去两臂 PSS 中位数之比。C 逐对计算。TNBC1 固定臂初始三对耗时 CV 为 5.42%，按协议追加两对。追加四臂的原始交付物与两轮记录核验通过后，汇总程序生成验收标记，签入初始逐臂表、新逐臂表和五对汇总。图源整理脚本核对标记和配对编号后使用 TNBC1 五对及其他样本各三对。初始三对汇总另存为 `source/three_pair_results.tsv`。 |
-| Fig. 3 | 同一 Melanoma 输入的嵌套细胞集。A 列各轮实际叶数和建树事件数。B、C 只画两臂均完成两轮的配对。D 以秒为基础计算两个互不重叠阶段及剩余耗时的有符号差，再换算成分钟。2.5K、5K、7.5K 各有一组完整配对，且两臂均具备第一轮与第二轮的完整阶段记录后，连同既有的 10K 三对生成 `Fig3.pdf`。其余情况输出 `Fig3_provisional.pdf`。打包脚本核对绘图时记录的两张规模输入表及输出 PDF 的 SHA-256。 |
-| Fig. 4 | A 使用一致的细胞与区段次序，按总拷贝数三分类，并区分未判定与匹配状态。第二轮有 5,854 个细胞和 17 个 joint-posterior 区段，共 99,518 个匹配单元，4 个总拷贝数类别不同。差异轨道按每区段两臂均可判定的细胞计算。Fig. S2a 的 41 条来自第二轮共识区段表，统计对象为共识区段。B 使用相同简化设置（max_cost=3000，n_cut=0）。第二轮共同树的线长无时间含义，同一节点的事件先后未定。C 的 ARI 与归一化 rooted RF 分别度量克隆划分与细胞树分支。D 在同一轮内对同一概率矩阵使用共同评分函数。E 是 SNU601 三方均有严格多数的 8,755 个群体窗口，数字为窗口数。 |
-| Fig. S1 | 按固定参数分层的求积误差、625 细胞 worker 的局部复用比较、10K 冻结距离输入的建树回放，三个实验分别解释。 |
-| Fig. S2 | 各样本第一对技术重复的区段坐标、细胞分类及克隆成员交叉表；克隆编号仅在同一推断内部定义。 |
-| Fig. S3 | 第一轮 16b 事件后代交集、固定版独有后代的配对概率差，以及同一官方输入矩阵上逐事件的两棵树得分差。 |
-| Fig. S4 | DNA 全集、严格多数与共同窗口的分母，按染色体的保留比例及筛选前后类别组成。 |
+Linux also needs Fontconfig, licensed Arial and Arial Bold fonts, and Poppler's `pdftoppm` and `pdftotext`. Confirm the actual font family with:
 
-图源在 `source/`，各数据表用制表符分隔。从已保存的实验原始归档重新整理这些表时，在项目根目录运行 `pixi run Rscript --vanilla paper/figures/prepare.R`。该步骤需要另行获取原始实验归档和可靠性审查表。下载图包的读者可以直接从随包图源重绘。正式整理需要通过验收的 22 臂结果与四个规模的完整双轮记录。也可显式依次传入实验归档根目录、可靠性表目录与图源输出目录，三者均可使用相对路径。性能比较使用的是完整推断时间，绘图耗时单独计算。
+```sh
+fc-match -f '%{family}\n' Arial
+fc-match -f '%{family}\n' 'Arial:style=Bold'
+```
 
-[正式 Benchmark 记录](../benchmarks/README.md)列出逐臂数据、调度表和冻结输入校验值。
+Both matches should report Arial. The GitHub Actions job installs the Microsoft core fonts using Ubuntu's `ttf-mscorefonts-installer`.
 
-Fig. 4A、E 使用 SNU601，Fig. 4B–D 和 Fig. S3 使用 Melanoma 10K。
+`source/` contains the frozen tables. The first two entries in `scaling-render.sha256` bind the scaling inputs before plotting. Rendering refreshes the output checksums in that file for the local machine. `verify_render.py` checks the published figure labels, page dimensions and output formats without requiring identical image bytes across systems.
+
+The main figures cover the workflow, performance, numerical and component replays, and scientific concordance. Figures S1–S4 show all performance pairs and fixed-state errors, cell and clone concordance, tree cross-scoring and event-level differences, and SNU601 DNA evaluation coverage. For the scaling results, the [stage table](source/scaling_stages.tsv) includes the event counts in `geno_events`. The archived-run entry point for rebuilding the source tables is `prepare.R`.
