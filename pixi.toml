@@ -25,6 +25,8 @@ eagle2 = ">=2.4.1,<3"
 r-numbat = "==1.5.2"
 star = "==2.7.11b"
 r-rcpp = ">=1.1.2,<2"
+r-svglite = ">=2.2.2,<3"
+r-rsvg = ">=2.6.1,<3"
 
 [activation.env]
 OMP_NUM_THREADS = "16"
