@@ -36,4 +36,4 @@ Use `pixi run haploswift` to invoke the CLI. The examples explicitly select `eng
 - `pixi run test-native` runs the PLN integral-reuse regression.
 - `pixi run plot-paper` redraws the paper figures from the checked-in source tables. [Figure sources](paper/figures/README.md)
 - The [benchmark record](paper/benchmarks/README.md) lists the frozen engine, input hashes, schedules and measurement tables.
-- [Release verification](paper/provenance/submission_audit.md#正式-release-的锁文件检查) checks both Pixi lock files and the validated backend. Cite HaploSwift and Numbat using [CITATION.cff](CITATION.cff).
+- [Release verification](.github/workflows/verify.yml) checks both Pixi lock files and the validated backend. Cite HaploSwift and Numbat using [CITATION.cff](CITATION.cff).

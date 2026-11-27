@@ -2,6 +2,43 @@
 suppressPackageStartupMessages(library(data.table))
 setDTthreads(1)
 
+# 官方克隆编号和细胞标识确定 Fig. 4B 热图的行顺序。
+heat_clone_index <- function(official, fixed) {
+  co <- fread(official,select=c("cell","clone_opt"))
+  cf <- fread(fixed,select=c("cell","clone_opt"))
+  stopifnot(!anyDuplicated(co$cell),!anyDuplicated(cf$cell),setequal(co$cell,cf$cell))
+  idx <- merge(co,cf,by="cell",suffixes=c("_off","_hs"))[order(clone_opt_off,cell)]
+  idx[,.(cell,cell_index=.I,clone_off=clone_opt_off,clone_hs=clone_opt_hs)]
+}
+
+clone_overlap_source <- function(counts) {
+  counts[, {
+    ids <- CJ(clone_opt_off=clone_opt_off,clone_opt_hs=clone_opt_hs,unique=TRUE)
+    cells_by_pair <- .SD[ids,on=.(clone_opt_off,clone_opt_hs)]
+    cells_by_pair[is.na(cells),cells:=0L]
+    cells_by_pair[,n_numbat:=sum(cells),by=clone_opt_off]
+    cells_by_pair[,n_haploswift:=sum(cells),by=clone_opt_hs]
+    cells_by_pair[,jaccard:=cells/(n_numbat+n_haploswift-cells)]
+    cells_by_pair
+  },by=.(sample,round)]
+}
+
+fig4b_discordance_source <- function(heat) {
+  matched <- heat[complete.cases(state_off,state_hs)]
+  denom <- matched[,.(matched_cells=.N,discordant_cells=sum(state_off!=state_hs)),by=segment]
+  calls <- matched[state_off!=state_hs][order(cell_index,segment)]
+  calls <- denom[calls,on="segment"]
+  calls[,.(marker=.I,dataset="SNU601",pair=1L,round=2L,cell_index,cell,
+           segment,chromosome=CHROM,start=seg_start,end=seg_end,
+           numbat_state=state_off,haploswift_state=state_hs,
+           discordant_cells,matched_cells)]
+}
+
+figs3_16b_probabilities <- function(cells) {
+  cells[group=="fixed_only",.(cell,numbat_probability=official,
+                              haploswift_probability=fixed,abs_delta=abs(delta))][order(abs_delta,cell)]
+}
+
 prepare <- function(archive, reliability, destination) {
   base <- file.path(archive, "official_numbat_152_v02_20261122")
   formal <- file.path(base, "formal")
@@ -85,9 +122,11 @@ prepare <- function(archive, reliability, destination) {
   save_tab("selection",get(file.path(formal,"window_tree_review"),"selection"))
   for(n in c("endpoints","event_graph","event_ordering","margins","events","event_placements","16b_cells")) {
     x <- get(reliability,n)
-    # 绘图仅需 16b 的配对概率与集合标签。
-    if(n=="16b_cells") x <- x[group=="fixed_only",.(abs_delta=sort(abs(delta)))]
-    save_tab(if(n=="16b_cells") "16b_probability_difference" else n,x)
+    if(n=="16b_cells") {
+      paired <- figs3_16b_probabilities(x)
+      save_tab("figs3_16b_probabilities",paired)
+      save_tab("16b_probability_difference",paired[,.(abs_delta)])
+    } else save_tab(n,x)
   }
   get_run <- function(sample_id,arm) {
     r <- run[sample==sample_id & method==arm & pair==1]
@@ -106,6 +145,7 @@ prepare <- function(archive, reliability, destination) {
     }))
   }
   save_tab("segments",rbindlist(segs)); save_tab("classes",rbindlist(calls)); save_tab("clones",rbindlist(clones))
+  save_tab("figs2_clone_overlap",clone_overlap_source(rbindlist(clones)))
   # 以总拷贝数三类表示图谱；同一细胞区段出现矛盾候选时标为不可判定。
   states <- c(amp="Gain",bamp="Gain",del="Loss",bdel="Loss",neu="Baseline",loh="Baseline")
   heat <- function(method) {
@@ -116,9 +156,12 @@ prepare <- function(archive, reliability, destination) {
   }
   h <- merge(heat("official"),heat("fixed"),by=c("cell","CHROM","seg_start","seg_end"),all=TRUE,suffixes=c("_off","_hs"))
   idx <- unique(h[,.(CHROM,seg_start,seg_end)])[order(as.integer(CHROM),seg_start,seg_end)][,segment:=.I]
-  co <- fread(file.path(get_run("SNU601","official"),"clone_post_2.tsv"),select=c("cell","clone_opt"))[order(clone_opt,cell)][,cell_index:=.I]
-  h <- merge(merge(h,co,by="cell"),idx,by=c("CHROM","seg_start","seg_end"))
+  co <- heat_clone_index(file.path(get_run("SNU601","official"),"clone_post_2.tsv"),
+                         file.path(get_run("SNU601","fixed"),"clone_post_2.tsv"))
+  h <- merge(merge(h,co[,.(cell,cell_index)],by="cell"),idx,by=c("CHROM","seg_start","seg_end"))
+  save_tab("heat_clones",co[,.(cell_index,clone_off,clone_hs)])
   save_tab("heat_segments",idx)
+  save_tab("fig4b_discordant_calls",fig4b_discordance_source(h))
   fwrite(h[,.(cell_index,segment,state_off,state_hs)][order(cell_index,segment)],
          file.path(out,"heat_cells.tsv.gz"),sep="\t")
 
