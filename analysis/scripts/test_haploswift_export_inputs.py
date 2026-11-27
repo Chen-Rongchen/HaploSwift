@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from haploswift_checkpoint import marker_path, signature, write_marker
 from haploswift_pipeline import Pipeline
@@ -11,7 +12,8 @@ class ExportInputsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pipeline = Pipeline({"outdir": tmp, "label": "sample", "input_mode": "infer"})
             write_marker(tmp, "infer", pipeline.cfg, [], {"engine": "optimized"})
-            cmd = pipeline.spec("export")[0]["cmd"]
+            with patch.object(pipeline, "inference_outcome", return_value={"status": "SUCCESS", "completed_round": 2}):
+                cmd = pipeline.spec("export")[0]["cmd"]
             self.assertEqual(cmd[cmd.index("--inference-checkpoint") + 1],
                              str(marker_path(tmp, "infer")))
 
@@ -26,7 +28,8 @@ class ExportInputsTest(unittest.TestCase):
             count.touch()
             allele.touch()
 
-            spec, reason = pipeline.spec("export")
+            with patch.object(pipeline, "inference_outcome", return_value={"status": "SUCCESS", "completed_round": 2}):
+                spec, reason = pipeline.spec("export")
             self.assertIsNone(reason)
             cmd = spec["cmd"]
             self.assertEqual(cmd[cmd.index("--count-rds") + 1], str(count))

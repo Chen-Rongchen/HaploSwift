@@ -3,10 +3,12 @@
 set -euo pipefail
 d=data/haploswift_backend
 mkdir -p "$d"
+exec 9>"$d/fetch.lock"
+flock 9
 fetch() {
   local file=$1 sha=$2 url=$3
   if [[ ! -f "$d/$file" ]] || ! echo "$sha  $d/$file" | sha256sum --status -c -; then
-    curl -fL --retry 3 --connect-timeout 12 -o "$d/$file.part" "$url"
+    curl -fL --retry 3 --retry-all-errors --connect-timeout 12 -o "$d/$file.part" "$url"
     echo "$sha  $d/$file.part" | sha256sum -c -
     mv "$d/$file.part" "$d/$file"
   fi

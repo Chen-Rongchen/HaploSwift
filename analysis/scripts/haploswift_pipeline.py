@@ -5,9 +5,11 @@ import json
 import os
 import re
 import resource
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 from datetime import datetime
@@ -30,12 +32,8 @@ def log(msg):
     print(f"[{datetime.now():%H:%M:%S}] {msg}", flush=True)
 
 
-def no_cnv_note(path):
-    if path and path.is_file():
-        result = json.loads(path.read_text())
-        if result["status"] == "NO_CNV":
-            return f"{result['reason']}: {result['message']}"
-    return None
+def no_cnv_note(result):
+    return f"{result['reason']}: {result['message']}"
 
 
 def md5_of(path):
@@ -47,44 +45,36 @@ def md5_of(path):
     return h.hexdigest()
 
 
-def sample_tree(pid, outdir, fast=0.2, slow=0.6):
-    """Start the process-tree memory sampler."""
+def sample_tree(pid, outdir):
+    """Sample the current stage's process tree with PID identity tracking."""
     os.makedirs(outdir, exist_ok=True)
-    script = os.path.join(ROOT, "analysis/scripts/p3_sample.py")
-    p = subprocess.Popen([sys.executable, script, str(pid), outdir,
-                          str(fast), str(slow)],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return p
+    path = Path(outdir, "tree_pss.tsv")
+    path.unlink(missing_ok=True)
+    script = os.path.join(ROOT, "analysis/scripts/hs_pss_sampler.py")
+    return subprocess.Popen(
+        [sys.executable, script, "--root-pid", str(pid), "--out", str(path),
+         "--interval", "0.6", "--stop-pid", str(pid)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
 
 
 def summarize_pss(outdir):
     """Calculate the maximum and 90th percentile process-tree PSS."""
-    f = os.path.join(outdir, "slow_pss.tsv")
+    f = os.path.join(outdir, "tree_pss.tsv")
     if not os.path.exists(f):
         return None, None
-    agg = {}
     with open(f) as fh:
-        hdr = fh.readline().rstrip("\n").split("\t")
-        if "pss_kb" not in hdr or "ts" not in hdr:
-            return None, None
-        ip, it = hdr.index("pss_kb"), hdr.index("ts")
-        for line in fh:
-            x = line.rstrip("\n").split("\t")
-            if len(x) <= max(ip, it):
-                continue
-            try:
-                agg[x[it]] = agg.get(x[it], 0) + int(x[ip])
-            except ValueError:
-                pass
-    if not agg:
+        import csv
+        values = sorted(int(row["tree_pss_kb"]) / 1048576
+                        for row in csv.DictReader(fh, delimiter="\t") if row["tree_pss_kb"])
+    if not values:
         return None, None
-    v = sorted(a / 1048576.0 for a in agg.values())
-    return max(v), v[int(0.9 * (len(v) - 1))]
+    return values[-1], values[int(0.9 * (len(values) - 1))]
 
 
 def write_bench(rows, outdir):
     path = os.path.join(outdir, "benchmark.tsv")
-    cols = ["stage", "status", "wall_s", "user_s", "sys_s", "maxrss_mb",
+    cols = ["stage", "status", "wall_s", "user_s", "sys_s",
             "tree_pss_max_gib", "tree_pss_p90_gib", "note"]
     with open(path, "w") as f:
         f.write("\t".join(cols) + "\n")
@@ -157,9 +147,66 @@ class Pipeline:
             paths.append(self.cfg.get(key) or (converted if os.path.isfile(converted) else ""))
         return paths
 
+    @property
+    def inference_status_path(self):
+        return Path(self.outdir, "profile", "inference_status.json")
+
+    def inference_outcome(self, *, legacy=False):
+        path = self.inference_status_path
+        if not path.is_file():
+            return None
+        try:
+            result = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(result, dict):
+            return None
+        if result.get("status") == "NO_CNV":
+            return result
+        if result.get("status") != "SUCCESS":
+            return None
+
+        # v0.2.8 签署成功时明确要求第 2 轮文件。仅从这种既有检查点
+        # 恢复旧状态，当前运行不得借助文件名推断成功或完成轮次。
+        if legacy and "completed_round" not in result:
+            from haploswift_checkpoint import marker_path
+
+            marker = marker_path(self.outdir, "infer")
+            signed = json.loads(marker.read_text()) if marker.is_file() else {}
+            outputs = signed.get("outputs", [])
+            required = Path(self.outdir, "numbat", "clone_post_2.tsv")
+            if outputs == [str(required)]:
+                result["completed_round"] = 2
+        if type(result.get("completed_round")) is int and result["completed_round"] in (1, 2):
+            return result
+        return None
+
+    def inference_outputs(self, outcome):
+        if outcome is None:
+            return []
+        outputs = [self.inference_status_path]
+        if outcome["status"] == "SUCCESS":
+            nb = Path(self.outdir, "numbat")
+            final = outcome["completed_round"]
+            outputs.extend(nb / f"{name}_{final}.tsv" for name in (
+                "segs_consensus", "clone_post", "joint_post", "exp_post", "allele_post", "geno"))
+            outputs.extend(nb / f"{name}_{final}.rds" for name in ("treeML", "mut_graph", "tree_final"))
+            outputs.extend(nb / name for name in ("bulk_clones_final.tsv.gz", "hc.rds", "numbat_result.rds"))
+        return outputs
+
+    def archive_inference(self):
+        previous = [Path(self.outdir, entry) for entry in ("numbat", "profile", "logs/infer", "package")]
+        previous = [path for path in previous if path.is_dir() and any(path.iterdir())]
+        if previous:
+            backup = Path(tempfile.mkdtemp(prefix="previous-inference-", dir=self.outdir))
+            for path in previous:
+                path.rename(backup / path.name)
+            log(f"infer: previous files saved in {backup}")
+
     def spec(self, stage):
         c, od, lb = self.cfg, self.outdir, self.label
-        pixi = c.get("rscript", "pixi run Rscript")
+        rscript = c.get("rscript", "pixi run Rscript")
+        rscript_cmd = [rscript] if os.path.isfile(rscript) else shlex.split(rscript)
         # Find BAM and barcodes in the current STARsolo output when omitted.
         c = dict(c)
         if not c.get("bam") or not c.get("barcodes"):
@@ -217,7 +264,7 @@ class Pipeline:
             if not os.path.exists(bam):
                 return None, "bamindex: the STARsolo BAM is missing"
             return {
-                "cmd": [c.get("samtools", os.path.join(os.path.dirname(c["cellsnp"]), "samtools")),
+                "cmd": [c.get("samtools", "samtools"),
                         "index", "-@", str(c.get("index_threads", 4)), bam],
                 "outputs": [bam + ".bai"],
                 "note_skip_if": bam + ".bai",
@@ -229,12 +276,12 @@ class Pipeline:
                 paths = [c["bam"], c["barcodes"], c["expression_rds"]]
                 missing = [path for path in paths if not os.path.isfile(path)]
                 if missing:
-                    return None, f"BAM 入口找不到输入文件：{', '.join(missing)}"
+                    return None, f"BAM mode cannot find input files: {', '.join(missing)}"
                 stem = os.path.splitext(c["bam"])[0]
                 index = next((p for p in (c["bam"] + ".bai", stem + ".bai", c["bam"] + ".csi", stem + ".csi")
                               if os.path.isfile(p)), None)
                 if index is None:
-                    return None, "BAM 入口需要与 BAM 同目录的 BAI 或 CSI 索引"
+                    return None, "BAM mode requires a BAI or CSI index beside the BAM"
                 inputs["bam_inputs"] = [file_state(path) for path in (c["bam"], index, c["barcodes"])]
             out = os.path.join(od, "pileup")
             os.makedirs(os.path.join(out, self.label), exist_ok=True)
@@ -259,7 +306,7 @@ class Pipeline:
         if stage == "vcfprep":
             os.makedirs(os.path.join(od, "phasing"), exist_ok=True)
             return {
-                "cmd": pixi.split() + [os.path.join(ROOT, "analysis/scripts/hs_vcfprep.R"),
+                "cmd": rscript_cmd + [os.path.join(ROOT, "analysis/scripts/hs_vcfprep.R"),
                                        patched, od, self.label],
                 "outputs": [os.path.join(od, "phasing", f"{self.label}_chr{c_}.vcf.gz")
                             for c_ in (1, 22)],
@@ -267,7 +314,7 @@ class Pipeline:
 
         if stage == "phase":
             return {
-                "cmd": pixi.split() + [os.path.join(ROOT, "analysis/scripts/p4_eagle_phasing.R"),
+                "cmd": rscript_cmd + [os.path.join(ROOT, "analysis/scripts/p4_eagle_phasing.R"),
                                        patched, od, self.label, c["paneldir"], c["gmap"],
                                        c["eagle"], str(c["threads"]),
                                        str(c.get("eagle_concurrency", 6)),
@@ -278,7 +325,7 @@ class Pipeline:
 
         if stage == "allele":
             return {
-                "cmd": pixi.split() + [os.path.join(ROOT, "analysis/scripts/p4_eagle_allele.R"),
+                "cmd": rscript_cmd + [os.path.join(ROOT, "analysis/scripts/p4_eagle_allele.R"),
                                        patched, od, self.label, c.get("genome", "hg38"), c["gmap"]],
                 "outputs": [os.path.join(od, f"{self.label}_allele_counts.tsv.gz")],
             }, None
@@ -291,7 +338,7 @@ class Pipeline:
             bam_cells = [c["cells"]] if c.get("input_mode") == "bam" else []
             inputs = {"expression_input": file_state(c["expression_rds"])} if bam_cells else {}
             return {
-                "cmd": pixi.split() + [
+                "cmd": rscript_cmd + [
                     os.path.join(ROOT, "analysis/scripts/hs_convert.R"),
                     self.label, od, solo, allele_tsv, count_out, allele_out,
                     c.get("gtf", ""), c.get("expression_rds", ""), *bam_cells],
@@ -318,7 +365,7 @@ class Pipeline:
             fixed = c.get("engine") == "fixed_v02"
             entry = "analysis/patches/fixed_v02/entry.R" if fixed else "analysis/scripts/run_scale_pln.R"
             return {
-                "cmd": pixi.split() + [os.path.join(ROOT, entry),
+                "cmd": rscript_cmd + [os.path.join(ROOT, entry),
                                        "--cells", cells_file,
                                        "--count_rds", count_rds,
                                        "--allele_rds", allele_rds,
@@ -330,14 +377,21 @@ class Pipeline:
                                        "--backend", c.get("hmm_backend", "c1"),
                                        "--pln_fit", c.get("pln_fit", "reference")],
                 "env": {**os.environ, "HAPLOSWIFT_ROOT": ROOT},
-                "outputs": [os.path.join(od, "numbat", "clone_post_2.tsv")],
+                "checkpoint_inputs": {"benchmark": os.environ.get("HAPLOSWIFT_BENCHMARK") == "1"},
+                "outputs": [self.inference_status_path],
             }, None
 
         if stage == "export":
             from haploswift_checkpoint import marker_path
+            from verify_package import REQUIRED_DATA
 
+            outcome = self.inference_outcome(legacy=True)
+            if not outcome or outcome["status"] != "SUCCESS":
+                return None, "export requires a successful recorded inference round"
+            final = outcome["completed_round"]
             count_rds, allele_rds = self.inference_inputs()
             pkg = c.get("export_dir") or os.path.join(od, "package")
+            delivery_mode = "data" if c.get("no_plots") else "full"
             exp_dir = c.get("expression_dir", "")
             if not exp_dir and c.get("input_mode") not in {"bam", "infer"}:
                 exp_dir = os.path.join(c["starsolo_outdir"], "Solo.out", "Gene", "filtered")
@@ -345,28 +399,38 @@ class Pipeline:
             cmd = [sys.executable, os.path.join(ROOT, "analysis/scripts/haploswift_export.py"),
                    "--sample-id", c.get("label", "sample"),
                    "--barcodes", c.get("cells") or os.path.join(exp_dir, "barcodes.tsv"),
-                   "--clone-post", os.path.join(nb, "clone_post_2.tsv"),
-                   "--segments", os.path.join(nb, "segs_consensus_2.tsv"),
-                   "--joint-post", os.path.join(nb, "joint_post_2.tsv"),
-                   "--clone-tree", os.path.join(nb, "tree_final_2.rds"),
+                   "--clone-post", os.path.join(nb, f"clone_post_{final}.tsv"),
+                   "--segments", os.path.join(nb, f"segs_consensus_{final}.tsv"),
+                   "--joint-post", os.path.join(nb, f"joint_post_{final}.tsv"),
+                   "--clone-tree", os.path.join(nb, f"tree_final_{final}.rds"),
                    "--count-rds", count_rds,
-                   "--allele-rds", allele_rds]
+                   "--allele-rds", allele_rds,
+                   "--rscript-command", shlex.join(rscript_cmd),
+                   "--delivery-mode", delivery_mode]
+            outputs = [*REQUIRED_DATA, "run/manifest.json", "qc/qc_summary.json", "cnv/cell_phylogeny.rds"]
             if exp_dir:
                 cmd.extend(["--expression-dir", exp_dir])
+                outputs.extend(f"expression/{name}.gz" for name in ("matrix.mtx", "features.tsv", "barcodes.tsv"))
             if allele_rds:
                 cmd.extend(["--allele-rds-copy", allele_rds])
+                outputs.append("allele/phased_allele_counts.rds")
             marker = marker_path(od, "infer")
             if marker.is_file():
                 cmd.extend(["--inference-checkpoint", str(marker)])
+            if self.inference_outcome():
+                cmd.extend(["--inference-status", str(self.inference_status_path)])
             cmd.extend(["--outdir", pkg])
             return {"cmd": cmd,
-                    "checkpoint_inputs": {"count_rds": count_rds, "allele_rds": allele_rds},
-                    "outputs": [os.path.join(pkg, "run", "manifest.json"),
-                                os.path.join(pkg, "metadata", "cell_metadata.tsv.gz")]}, None
+                    "checkpoint_inputs": {"count_rds": count_rds, "allele_rds": allele_rds,
+                                          "delivery_mode": delivery_mode, "export_schema": 1,
+                                          "completed_round": final},
+                    "outputs": [os.path.join(pkg, rel) for rel in outputs]}, None
 
         if stage == "figures":
             if c.get("no_plots"):
                 return None, "no_plots=true"
+            from verify_package import REQUIRED_FIGURES
+
             pkg = c.get("export_dir") or os.path.join(od, "package")
             figures_pending = False
             # A rendered-but-unregistered package must not be treated as done.
@@ -378,12 +442,17 @@ class Pipeline:
                         m = json.load(fh)
                 except (json.JSONDecodeError, OSError):
                     m = {}
+                if any(source["role"] == "inference_status"
+                       for source in m.get("artifacts", {}).get("inputs", [])):
+                    outcome = self.inference_outcome()
+                    if (not outcome or outcome["status"] != "SUCCESS"
+                            or outcome["completed_round"] != m.get("inference", {}).get("completed_round")):
+                        return None, "figures require the successful inference round recorded by export"
                 figures_pending = (m.get("plot_status") != "success"
                                    or not m.get("figure_provenance"))
             # plot_deliverables.R takes three POSITIONAL args, then register the
             # figures so plot_status/delivery_complete and hashes stay in sync.
-            plot_cmd = [pixi.split()[0] if pixi.split() else "pixi", "run", "Rscript",
-                        os.path.join(ROOT, "analysis/scripts/plot_deliverables.R"),
+            plot_cmd = rscript_cmd + [os.path.join(ROOT, "analysis/scripts/plot_deliverables.R"),
                         os.path.join(od, "numbat"), pkg,
                         os.path.join(pkg, "figures")]
             reg_cmd = [sys.executable,
@@ -397,9 +466,7 @@ class Pipeline:
             # ["&&"] would be passed to Rscript as an argument.
             return {"cmd": plot_cmd, "followup": reg_cmd,
                     "force": figures_pending,
-                    "outputs": [os.path.join(pkg, "figures", "cnv_landscape.png"),
-                                os.path.join(pkg, "figures", "clone_profiles.png"),
-                                os.path.join(pkg, "figures", "consensus_segments.png")]}, None
+                    "outputs": [os.path.join(pkg, rel) for rel in REQUIRED_FIGURES]}, None
 
         raise ValueError(f"unknown stage {stage}")
 
@@ -412,34 +479,28 @@ class Pipeline:
             self.rows.append({"stage": stage, "status": status, "note": reason})
             return skipped
 
-        missing = [o for o in spec["outputs"] if not (os.path.exists(o) and os.path.getsize(o) > 0)]
         from haploswift_checkpoint import invalidate, reusable, write_marker
         checkpoint_config = self.cfg | spec.get("checkpoint_inputs", {})
-        outcome_path = Path(self.outdir, "profile", "inference_status.json") if stage == "infer" else None
-        if outcome_path and not self.force and reusable(self.outdir, stage, checkpoint_config, [outcome_path]):
-            note = no_cnv_note(outcome_path)
-            if note:
+        prior = self.inference_outcome(legacy=True) if stage == "infer" and not self.force else None
+        outputs = self.inference_outputs(prior) if stage == "infer" else spec["outputs"]
+        if outputs and not self.force and not spec.get("force") and reusable(
+            self.outdir, stage, checkpoint_config, outputs
+        ):
+            if prior and prior["status"] == "NO_CNV":
+                note = no_cnv_note(prior)
                 log(f"{stage}: NO_CNV (checkpoint; {note})")
                 self.rows.append({"stage": stage, "status": "NO_CNV", "note": note})
                 return True
-        signed = reusable(self.outdir, stage, checkpoint_config, spec["outputs"])
-        if not missing and signed and not self.force and not spec.get("force"):
             log(f"{stage}: SKIP (outputs and signature match)")
             self.rows.append({"stage": stage, "status": "skipped",
-                              "note": f"{len(spec['outputs'])} outputs signed"})
+                              "note": f"{len(outputs)} outputs signed"})
             return True
         if self.dry:
             log(f"{stage}: would run -> {' '.join(spec['cmd'][:6])} ...")
             return True
-        if stage == "infer" and self.cfg.get("engine") == "fixed_v02":
-            for subdir in ("numbat", "profile"):
-                path = os.path.join(self.outdir, subdir)
-                if os.path.isdir(path) and os.listdir(path):
-                    raise ValueError("固定引擎重新推断需要全新的输出目录")
-
+        if stage == "infer":
+            self.archive_inference()
         invalidate(self.outdir, stage)
-        if outcome_path:
-            outcome_path.unlink(missing_ok=True)
 
         # STAR creates its scratch directory. Remove stale STAR scratch on retries.
         if stage == "starsolo":
@@ -468,7 +529,7 @@ class Pipeline:
             logf.flush()
 
         r0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-        t0 = time.time()
+        t0 = time.monotonic()
         popen_kw = {"env": spec["env"]} if "env" in spec else {}
         nofile = spec.get("nofile")
         if nofile:
@@ -483,7 +544,7 @@ class Pipeline:
         if rc == 0 and spec.get("followup"):
             rc = subprocess.run(spec["followup"], stdout=logf,
                                 stderr=subprocess.STDOUT).returncode
-        wall = time.time() - t0
+        wall = time.monotonic() - t0
         r1 = resource.getrusage(resource.RUSAGE_CHILDREN)
         samp.terminate()
         try:
@@ -493,29 +554,37 @@ class Pipeline:
         logf.close()
 
         # Check that a successful subprocess produced the declared outputs.
-        missing_after = [o for o in spec["outputs"]
-                         if not (os.path.exists(o) and os.path.getsize(o) > 0)]
-        note = no_cnv_note(outcome_path) if rc == 0 else None
+        outcome = self.inference_outcome() if stage == "infer" and rc == 0 else None
+        outputs = self.inference_outputs(outcome) if stage == "infer" else spec["outputs"]
+        missing_after = [o for o in outputs if not (os.path.isfile(o) and os.path.getsize(o) > 0)]
+        note = ""
         if rc != 0:
             status = f"FAILED(rc={rc})"
-            note = ""
-        elif note:
+            if stage == "infer":
+                self.inference_status_path.unlink(missing_ok=True)
+        elif stage == "infer" and outcome is None:
+            status = "INCOMPLETE"
+            note = "process exited successfully without a valid inference status"
+        elif outcome and outcome["status"] == "NO_CNV":
             status = "NO_CNV"
+            note = no_cnv_note(outcome)
             log(f"{stage}: NO_CNV ({note})")
-            write_marker(self.outdir, stage, checkpoint_config, [outcome_path], inference)
+            write_marker(self.outdir, stage, checkpoint_config, outputs, inference | outcome)
         elif missing_after:
             status = "INCOMPLETE"
             note = f"process exited successfully but outputs are missing: {', '.join(os.path.basename(m) for m in missing_after)}"
             log(f"{stage}: INCOMPLETE — {note}")
+            if stage == "infer":
+                self.inference_status_path.unlink(missing_ok=True)
         else:
             status = "ok"
-            note = ""
             if inference and "numbat_version" not in inference:
                 session = Path(self.outdir, "profile", "sessionInfo.txt").read_text()
                 match = re.search(r"\bnumbat_([\w.\-]+)", session)
                 if match:
                     inference["numbat_version"] = match[1]
-            write_marker(self.outdir, stage, checkpoint_config, spec["outputs"], inference)
+            write_marker(self.outdir, stage, checkpoint_config, outputs,
+                         inference | outcome if outcome else None)
         pss_max, pss_p90 = summarize_pss(os.path.join(stage_dir, "profile"))
         row = {
             "stage": stage,
@@ -523,7 +592,6 @@ class Pipeline:
             "wall_s": round(wall, 2),
             "user_s": round(r1.ru_utime - r0.ru_utime, 2),
             "sys_s": round(r1.ru_stime - r0.ru_stime, 2),
-            "maxrss_mb": r1.ru_maxrss // 1024,
             "tree_pss_max_gib": round(pss_max, 2) if pss_max else "",
             "tree_pss_p90_gib": round(pss_p90, 2) if pss_p90 else "",
             "note": note,

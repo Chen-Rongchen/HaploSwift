@@ -44,7 +44,7 @@ def parse_simple_yaml(text):
 
 def normalize_genome(genome):
     if genome not in ("hg38", "GRCh38"):
-        raise ValueError(f"仅支持 GRCh38/hg38 参考基因组，收到 {genome!r}")
+        raise ValueError(f"Only the GRCh38/hg38 reference genome is supported (received {genome!r})")
     return "hg38"
 
 
@@ -59,12 +59,12 @@ def compile_config(public):
     if engine == "optimized":
         engine = "fixed_v02"
     if engine not in ("standard", "fixed_v02"):
-        raise ValueError("未知推断引擎")
+        raise ValueError("Unknown inference engine")
     pln_fit = public.get("pln_fit", "reuse" if engine == "fixed_v02" else "reference")
     if engine == "fixed_v02" and (pln_fit != "reuse" or public.get("hmm_backend", "c1") != "c1"):
-        raise ValueError("固定引擎要求 C1 与 PLN 积分复用")
+        raise ValueError("The optimized engine requires the C1 backend and PLN integral reuse")
     if pln_fit not in ("reference", "reuse"):
-        raise ValueError("pln_fit 必须为 reference 或 reuse")
+        raise ValueError("pln_fit must be reference or reuse")
     reference = public.get("reference", {})
     resources = public.get("resources", {})
     output = public.get("output", {})
@@ -98,6 +98,9 @@ def compile_config(public):
         "barcode_whitelist": public.get("barcodes", {}).get("whitelist", ""),
         "cellsnp": public.get("binaries", {}).get("cellsnp", "cellsnp-lite"),
         "eagle": public.get("binaries", {}).get("eagle", "eagle"),
+        "samtools": public.get("binaries", {}).get("samtools", "samtools"),
+        "bcftools": public.get("binaries", {}).get("bcftools", "bcftools"),
+        "rscript": public.get("binaries", {}).get("rscript", "pixi run Rscript"),
         "schema_version": "haploswift.config/1",
         "public_config": True,
     }
@@ -109,7 +112,7 @@ def compile_config(public):
         required += [f"reference.{key}" for key in ("snp_vcf", "eagle_panel", "eagle_map")
                      if not reference.get(key)]
         if required:
-            raise ValueError(f"BAM 入口缺少配置项：{', '.join(required)}")
+            raise ValueError(f"BAM mode is missing required settings: {', '.join(required)}")
         compiled.update(bam=inputs["bam"], expression_rds=inputs["count_rds"],
                         cells=inputs["cells"], barcodes=inputs["cells"])
     known = {"sample_id", "input", "reference", "resources", "output",

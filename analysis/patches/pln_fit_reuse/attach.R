@@ -12,6 +12,8 @@ make_pln_reuse <- function(kernel, original = hahmmr::fit_lnpois_cpp, audit_dir 
   function(Y_obs, lambda_ref, d) {
     if (length(lambda_ref) < length(Y_obs))
       stop("参考表达长度小于计数长度") # 原生积分按计数长度索引两个向量。
+    if (length(d) == 1L && is.finite(d) && (d != trunc(d) || abs(d) > .Machine$integer.max))
+      stop("Depth must be an integer within the R integer range")
     eligible <- length(Y_obs) > 0L && length(Y_obs) == length(lambda_ref) &&
       length(d) == 1L && is.finite(d) && d > 0 && all(is.finite(Y_obs)) &&
       all(is.finite(lambda_ref)) && all(lambda_ref > 0) && all(Y_obs >= 0) &&
@@ -34,8 +36,15 @@ make_pln_reuse <- function(kernel, original = hahmmr::fit_lnpois_cpp, audit_dir 
 
 build_pln_reuse <- function(root) {
   dir <- file.path(root, "analysis/patches/pln_fit_reuse")
+  env <- new.env(parent = baseenv())
+  installed <- getOption("haploswift.native.root")
+  cache <- file.path(if (is.null(installed)) tempdir() else installed, "pln_fit_reuse/src_cache")
+  if (!is.null(installed) && !isTRUE(getOption("haploswift.sealing"))) {
+    sys.source(file.path(cache, "load.R"), envir = env)
+    return(env$fit_pln_reuse)
+  }
   # 与验收内核相同的编译器，只对这一次可选内核编译生效。
-  compiler <- system2("pixi", c("run", "--manifest-path",
+  compiler <- system2("pixi", c("run", "--locked", "--manifest-path",
     shQuote(file.path(dir, "toolchain/pixi.toml")), "sh", "-c",
     shQuote("command -v x86_64-conda-linux-gnu-c++")), stdout = TRUE)
   if (!is.null(attr(compiler, "status")) || length(compiler) != 1L || !file.exists(compiler))
@@ -48,8 +57,7 @@ build_pln_reuse <- function(root) {
   })
   writeLines(paste(c("CXX =", "CXX17 ="), shQuote(compiler)), makevars)
   Sys.setenv(R_MAKEVARS_USER = makevars)
-  env <- new.env(parent = baseenv())
-  Rcpp::sourceCpp(file.path(dir, "fit.cpp"), env = env)
+  Rcpp::sourceCpp(file.path(dir, "fit.cpp"), env = env, cacheDir = cache)
   env$fit_pln_reuse
 }
 
