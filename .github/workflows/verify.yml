@@ -52,7 +52,7 @@ jobs:
           echo 'ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true' | sudo debconf-set-selections
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y patch unzip zip zstd fontconfig poppler-utils ttf-mscorefonts-installer
           fc-match -f '%{family}\n' Arial | grep -Fx Arial
-          fc-match -f '%{family}\t%{style}\n' 'Arial:style=Bold' | grep -Fx $'Arial\tBold'
+          fc-match -f '%{family}\t%{weight}\n' 'Arial:style=Bold' | grep -Fx $'Arial\t200'
           pdftoppm -v
       - name: Verify Pixi locks
         run: |
