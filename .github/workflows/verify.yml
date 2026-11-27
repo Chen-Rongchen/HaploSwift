@@ -31,6 +31,7 @@ jobs:
   release-check:
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_name == 'release/v0.2.9-candidate') ||
       (github.event_name == 'push' && github.ref_name == 'main' &&
       startsWith(github.event.head_commit.message, 'release: '))
     needs: smoke
@@ -46,8 +47,13 @@ jobs:
           run-install: false
       - name: Install system tools
         run: |
+          sudo add-apt-repository --yes --no-update multiverse
           sudo apt-get update
-          sudo apt-get install -y patch unzip zip zstd fonts-liberation
+          echo 'ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true' | sudo debconf-set-selections
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y patch unzip zip zstd fontconfig poppler-utils ttf-mscorefonts-installer
+          fc-match -f '%{family}\n' Arial | grep -Fx Arial
+          fc-match -f '%{family}\t%{style}\n' 'Arial:style=Bold' | grep -Fx $'Arial\tBold'
+          pdftoppm -v
       - name: Verify Pixi locks
         run: |
           pixi lock --check
@@ -78,8 +84,9 @@ jobs:
       - name: Verify and render paper figures
         run: |
           (cd paper/benchmarks/records && sha256sum --check SHA256SUMS)
-          pixi run plot-paper
-          test -s paper/figures/Fig3.pdf
+          (cd paper/figures && awk '$2 ~ /^source\//' scaling-render.sha256 | sha256sum --check --strict -)
+          pixi run --locked plot-paper
+          pixi run --locked python paper/figures/verify_render.py
           (cd paper/figures && bash package.sh)
       - name: Build release archive
         run: |

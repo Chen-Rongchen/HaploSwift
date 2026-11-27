@@ -1,13 +1,13 @@
-# 版本记录
+# Changelog
 
-## 0.2.9 发布候选（2026-11-27）
+## 0.2.9 (2026-11-28)
 
-- 修复导出的 CNV burden。按细胞和染色体计算可评价及改变区间的物理并集，删除中间状态表的重复写入。
-- 数据交付与含图交付均可独立校验。Manifest 排除自身及其 QC 副本的哈希，保存源文件与图件的追溯信息。
-- 公共推断按明确的成功状态和实际完成轮次交付，记录合法回退。历史 benchmark 的严格校验通过显式模式保留。
-- 修复等位似然与 PLN 深度转换的边界处理，修复 Eagle2 和多样本 pileup 的路径引用与失败传播。
-- 锁定 R 4.4.3 与 Numbat 1.5.2。优化引擎由安装器封存编译产物，公共阶段诊断按进程身份采样 PSS。
-- 增加发布回归测试和基础 CI。论文的正式 benchmark 仍由 `036d995` 和同源码归档 `2dc78fa` 复现。
+- Compute CNV burden from physical interval unions by cell and chromosome. Write the cell-segment state table once.
+- Verify data-only and full deliveries. Exclude self-referential manifest hashes and preserve artifact provenance.
+- Deliver inference outputs according to the recorded status and completed round. Log supported numerical fallbacks while retaining the strict benchmark contract in benchmark mode.
+- Check allele-likelihood and PLN depth boundaries. Quote upstream paths and propagate pileup and Eagle2 failures.
+- Pin R 4.4.3 and Numbat 1.5.2. Seal optimized binaries and sample process-tree PSS by process identity.
+- Add regression tests and reproducible r70 figure rendering to CI. The formal benchmark retains the original run commit `036d995` and equivalent archived source `2dc78fa`.
 
 ## 0.2.8 交付候选（2026-11-23）
 
