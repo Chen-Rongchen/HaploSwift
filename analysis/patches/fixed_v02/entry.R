@@ -2,6 +2,7 @@
 root <- normalizePath(Sys.getenv("HAPLOSWIFT_ROOT"))
 fixed_dir <- file.path(root, "analysis/patches/fixed_v02")
 fixed_lib <- file.path(R.home(), "haploswift-fixed")
+options(haploswift.native.root = file.path(fixed_lib, "native"))
 .libPaths(c(fixed_lib, .libPaths()))
 sc <- loadNamespace("scistreer", lib.loc = fixed_lib)
 fn_hash <- function(f) {
@@ -70,8 +71,5 @@ dispatch_nj <- function(X) {
   original_nj(X)
 }
 assignInNamespace("nj", dispatch_nj, ns = "ape")
-cache <- file.path(root, "analysis/patches/pln_fit_reuse/src_cache")
-dir.create(cache, showWarnings = FALSE)
-options(rcpp.cache.dir = cache)
 Sys.setenv(HAPLOSWIFT_PLN_BACKEND = "agh40")
 source(file.path(root, "analysis/scripts/run_scale_pln.R"))

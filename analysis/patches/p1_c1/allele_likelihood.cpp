@@ -45,6 +45,9 @@ static bool is_integer_value(double x, bool warn) {
 }
 
 static double log_sum_exp2(double a, double b) {
+  if (ISNAN(a) || ISNAN(b)) {
+    return R_NaN;
+  }
   unsigned int maxi = (b > a) ? 1u : 0u;
   LDOUBLE maxv = (maxi == 0u) ? a : b;
   if (!(maxv > -INFINITY)) {
@@ -66,6 +69,9 @@ List make_allele_lik_ctx_cpp(NumericVector pAD, NumericVector DP,
   const int n = p_s.length();
   const int n_ad = pAD.length();
   const int n_dp = DP.length();
+  if (n > 0 && (n_ad == 0 || n_dp == 0)) {
+    Rcpp::stop("Allele and depth counts are required for nonempty transitions");
+  }
   NumericVector k(n), d(n), lchoose(n), log_stay(n), log_switch(n);
   IntegerVector emit_code(n);
 
@@ -170,6 +176,9 @@ double allele_loglik_cpp(List ctx, double theta) {
     phi0 += e0;
     phi1 += e1;
     const double log_sum = log_sum_exp2(phi0, phi1);
+    if (log_sum == NEG_INF || ISNAN(log_sum)) {
+      return log_sum;
+    }
     phi0 -= log_sum;
     phi1 -= log_sum;
     LL += log_sum;

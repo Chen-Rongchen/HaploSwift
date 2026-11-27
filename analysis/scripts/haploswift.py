@@ -5,6 +5,7 @@ import argparse
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,14 +29,20 @@ def _pipeline(args, only):
         command.append("--force")
     if args.dry_run:
         command.append("--dry-run")
+    if getattr(args, "no_plots", False):
+        command.append("--no-plots")
     return subprocess.run(command, input=config_json, text=True).returncode
 
 
 def main():
     parser = argparse.ArgumentParser(description="HaploSwift public commands")
+    with (ROOT / "pixi.toml").open("rb") as manifest:
+        version = tomllib.load(manifest)["workspace"]["version"]
+    parser.add_argument("--version", action="version", version=f"HaploSwift {version}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    run = sub.add_parser("run", help="从 FASTQ、带索引的 BAM 或已分相输入运行完整流程")
+    run = sub.add_parser("run", help="Run from FASTQs, an indexed BAM, or prepared inputs")
+    run.add_argument("--no-plots", action="store_true", help="Deliver exported data without figures")
     infer = sub.add_parser("infer", help="Infer CNVs from counts and phased alleles")
     for item in (run, infer):
         item.add_argument("--config", required=True)

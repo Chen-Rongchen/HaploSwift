@@ -18,4 +18,6 @@ The phased allele RDS stores a data frame with single-cell SNP records. The exam
 
 Use GRCh38/hg38 throughout. For FASTQ or BAM, use a SNP VCF with matching contig names and a compatible Eagle panel and genetic map. For FASTQ, build the STAR index from the corresponding FASTA and gene annotation. [Reference and preprocessing commands](fastq_workflow.md) · [SNU601 FASTQ configuration](../configs/examples/snu601.yaml)
 
+The Eagle panel directory contains indexed `chr1.genotypes.bcf` through `chr22.genotypes.bcf` files with `chr`-prefixed contigs. The BAM and SNP VCF use the same naming convention as each other for pileup. Set `binaries.samtools`, `binaries.bcftools`, `binaries.cellsnp`, `binaries.eagle` or `binaries.rscript` to use an executable outside the default Pixi environment.
+
 Some expression barcodes can lack usable phased evidence. The export tracks those cells separately as `NOT_EVALUATED`.

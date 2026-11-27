@@ -40,35 +40,44 @@ def check_reference_consistency(cfg):
         if hit is None or hit[1] != length:
             bad.append(f"{chrom}:{length} vs BAM {hit}")
         elif cfg.get("input_mode") == "bam" and key in AUTOSOMES and hit[0] != chrom:
-            return f"BAM 与 SNP VCF 的染色体名称必须一致：{hit[0]} / {chrom}"
+            return f"BAM and SNP VCF contig names must match: {hit[0]} / {chrom}"
         if len(bad) >= 3:
             break
     if bad:
         return "reference check: SNP contig lengths differ from BAM: " + "; ".join(bad)
 
+    autosomes = []
     for number in range(1, 23):
         matches = [name for name in vcf_sq if _norm(name) == str(number)]
         if len(matches) != 1:
             return f"reference check: expected one chr{number} contig in {vcf}"
-        name = matches[0]
-        src = os.path.join(panel, f"{name}.genotypes.bcf")
+        autosomes.append((matches[0], f"chr{number}"))
+    indexed = any(os.path.isfile(vcf + suffix) for suffix in (".csi", ".tbi"))
+    try:
+        unindexed_sites = {} if indexed else _sample_unindexed(bcf, vcf, [name for name, _ in autosomes])
+    except subprocess.CalledProcessError as exc:
+        return f"reference check: cannot read {vcf} ({exc})"
+    for name, panel_name in autosomes:
+        src = os.path.join(panel, f"{panel_name}.genotypes.bcf")
         if not os.path.exists(src):
             return f"reference check: Eagle panel missing {src}"
         try:
             panel_sq = _contig_lengths(bcf, src)
+            if panel_name not in panel_sq:
+                return f"reference check: Eagle panel {src} lacks contig {panel_name}"
+            if panel_sq[panel_name] != vcf_sq[name]:
+                return f"reference check: {name} length {vcf_sq[name]} != panel {panel_sq[panel_name]}"
+            rows = _sample_indexed(bcf, vcf, name) if indexed else unindexed_sites[name]
+            if len(rows) < 20:
+                return f"reference check: fewer than 20 sites on {name}"
+            region = f"{panel_name}:{rows[0][1]}-{rows[-1][1]}"
+            panel_rows = subprocess.run(
+                [bcf, "query", "-r", region, "-f", QUERY_FORMAT, src],
+                check=True, capture_output=True, text=True).stdout.splitlines()
         except subprocess.CalledProcessError as exc:
-            return f"reference check: cannot read {src} ({exc})"
-        if name in panel_sq and panel_sq[name] != vcf_sq[name]:
-            return f"reference check: {name} length {vcf_sq[name]} != panel {panel_sq[name]}"
-        rows = _sample_sites(bcf, vcf, name)
-        if isinstance(rows, str):
-            return rows
-        region = f"{name}:{rows[0][1]}-{rows[-1][1]}"
-        panel_rows = subprocess.run(
-            [bcf, "query", "-r", region, "-f", QUERY_FORMAT, src],
-            check=True, capture_output=True, text=True).stdout.splitlines()
-        panel_set = {tuple(row.split("\t")) for row in panel_rows}
-        missing = [row for row in rows if tuple(row) not in panel_set]
+            return f"reference check: cannot compare {name} in {vcf} and {src} ({exc})"
+        panel_set = {tuple(row.split("\t")[1:]) for row in panel_rows}
+        missing = [row for row in rows if tuple(row[1:]) not in panel_set]
         if missing:
             return (f"reference check: {len(missing)}/{len(rows)} sampled {name} sites "
                     f"are absent from {src}; first {missing[0]}")
@@ -101,18 +110,32 @@ def _contig_lengths(bcftools, path):
     return out
 
 
-def _sample_sites(bcftools, vcf, name):
-    region = f"{name}:1-5000000"
-    sample = subprocess.run([bcftools, "query", "-r", region, "-f", QUERY_FORMAT, vcf],
-                            check=False, capture_output=True, text=True)
-    if sample.returncode or not sample.stdout:
-        sample = subprocess.run([bcftools, "query", "-f", QUERY_FORMAT, vcf],
-                                check=True, capture_output=True, text=True)
-    rows = [line.split("\t") for line in sample.stdout.splitlines()
-            if line.startswith(name + "\t")][:100]
-    if len(rows) < 20:
-        return f"reference check: fewer than 20 sites on {name}"
-    return rows
+def _sample_indexed(bcftools, vcf, name):
+    command = [bcftools, "query", "-r", f"{name}:1-5000000", "-f", QUERY_FORMAT, vcf]
+    sample = subprocess.run(command, check=True, capture_output=True, text=True)
+    if not sample.stdout:
+        command[3] = name
+        sample = subprocess.run(command, check=True, capture_output=True, text=True)
+    return [line.split("\t") for line in sample.stdout.splitlines()[:100]]
+
+
+def _sample_unindexed(bcftools, vcf, names):
+    # 对没有索引的 VCF 只扫描一次，每条染色体只保留前 100 个位点。
+    rows = {name: [] for name in names}
+    command = [bcftools, "query", "-f", QUERY_FORMAT, vcf]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True) as sample:
+        for line in sample.stdout:
+            fields = line.rstrip("\n").split("\t")
+            saved = rows.get(fields[0])
+            if saved is not None and len(saved) < 100:
+                saved.append(fields)
+        status = sample.wait()
+    if status:
+        raise subprocess.CalledProcessError(status, command)
+    return {
+        name: [site for site in sites if int(site[1]) <= 5_000_000] or sites
+        for name, sites in rows.items()
+    }
 
 
 def _norm(name):

@@ -1,0 +1,5 @@
+marker	dataset	pair	round	cell_index	cell	segment	chromosome	start	end	numbat_state	haploswift_state	discordant_cells	matched_cells
+1	SNU601	1	2	956	CTAGCCTGTGAGGGTT	2	3	101575815	198056908	Gain	Baseline	1	5854
+2	SNU601	1	2	2922	CACATAGAGACTAGAT	13	17	213029	83079609	Gain	Baseline	1	5854
+3	SNU601	1	2	4871	GTGGGTCCAAGTAGTA	4	5	196990	21555887	Gain	Baseline	1	5854
+4	SNU601	1	2	5049	TACTCGCGTCCGAGTC	11	12	6665258	133181495	Gain	Baseline	1	5854

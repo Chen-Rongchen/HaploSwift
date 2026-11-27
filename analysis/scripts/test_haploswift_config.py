@@ -45,14 +45,16 @@ class PublicConfigTest(unittest.TestCase):
                 public["input"][key] = str(path)
             spec, reason = Pipeline(compile_config(public)).spec("pileup")
             self.assertIsNone(spec)
-            self.assertIn("BAI 或 CSI", reason)
+            self.assertIn("BAI or CSI", reason)
             self.assertEqual((Path(tmp) / "bam").read_text(), "bam")
 
     def test_bam_export_uses_provided_cells_without_starsolo_outputs(self):
         cfg = compile_config(self.example("bam.yaml"))
         with tempfile.TemporaryDirectory() as outdir:
             cfg["outdir"] = outdir
-            command = Pipeline(cfg).spec("export")[0]["cmd"]
+            pipeline = Pipeline(cfg)
+            with patch.object(pipeline, "inference_outcome", return_value={"status": "SUCCESS", "completed_round": 2}):
+                command = pipeline.spec("export")[0]["cmd"]
         self.assertEqual(command[command.index("--barcodes") + 1], cfg["cells"])
         self.assertNotIn("--expression-dir", command)
 

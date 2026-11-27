@@ -9,10 +9,14 @@ import argparse
 import csv
 import gzip
 import json
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
+
+from verify_package import REQUIRED_DATA, sha256, write_manifest
 
 
 def _rows(path):
@@ -32,11 +36,11 @@ def _write_tsv(path, header, rows):
     tmp.replace(path)
 
 
-def _rscript(code):
-    subprocess.run(["Rscript", "-e", code], check=True)
+def _rscript(command, code):
+    subprocess.run([*command, "-e", code], check=True)
 
 
-def _count_summary(count_rds, dest):
+def _count_summary(count_rds, dest, command):
     code = f"""
 suppressPackageStartupMessages(library(Matrix))
 cm <- readRDS({json.dumps(str(count_rds))})
@@ -46,10 +50,10 @@ genes <- colSums(cm > 0)
 out <- data.frame(cell=names(umi), n_umi=as.integer(umi), n_genes=as.integer(genes))
 write.table(out, {json.dumps(str(dest))}, sep="\t", quote=FALSE, row.names=FALSE)
 """
-    _rscript(code)
+    _rscript(command, code)
 
 
-def _allele_summary(allele_rds, dest):
+def _allele_summary(allele_rds, dest, command):
     code = f"""
 ad <- readRDS({json.dumps(str(allele_rds))})
 if (!("cell" %in% names(ad))) stop("allele table has no cell column")
@@ -57,7 +61,7 @@ tab <- as.data.frame(table(ad$cell), stringsAsFactors=FALSE)
 names(tab) <- c("cell", "n_snp")
 write.table(tab, {json.dumps(str(dest))}, sep="\t", quote=FALSE, row.names=FALSE)
 """
-    _rscript(code)
+    _rscript(command, code)
 
 
 def _segment_id(row):
@@ -68,25 +72,25 @@ def _segment_id(row):
     return f"{chrom}:{start}-{end}:{label}"
 
 
-def _sha256(path):
-    import hashlib
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def _union_length(spans):
+    merged = []
+    for chrom, start, end in sorted(spans):
+        if merged and chrom == merged[-1][0] and start <= merged[-1][2] + 1:
+            merged[-1][2] = max(merged[-1][2], end)
+        else:
+            merged.append([chrom, start, end])
+    return sum(end - start + 1 for _, start, end in merged)
 
 
-def _artifact_manifest(out, inputs):
-    """Every published file with its size and hash, plus where it came from."""
-    out = Path(out)
+def _artifact_manifest(out, published, inputs):
     produced = []
-    for path in sorted(out.rglob("*")):
-        if path.is_file():
+    for rel in sorted(published):
+        path = out / rel
+        if path.is_file() and path.stat().st_size:
             produced.append({
-                "path": str(path.relative_to(out)),
+                "path": rel,
                 "bytes": path.stat().st_size,
-                "sha256": _sha256(path),
+                "sha256": sha256(path),
                 "source": "generated",
             })
     sources = []
@@ -99,13 +103,31 @@ def _artifact_manifest(out, inputs):
             "path": str(p),
             "exists": p.exists(),
             "bytes": p.stat().st_size if p.exists() else None,
-            "sha256": _sha256(p) if p.exists() else None,
+            "sha256": sha256(p) if p.exists() else None,
         })
     return {"files": produced, "inputs": sources}
 
 
 def export_public(args):
     out = Path(args.outdir)
+    inference = {}
+    checkpoint = getattr(args, "inference_checkpoint", None)
+    if checkpoint:
+        inference.update(json.loads(Path(checkpoint).read_text()).get("inference") or {})
+    status_path = getattr(args, "inference_status", None)
+    if status_path:
+        try:
+            status = json.loads(Path(status_path).read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"Cannot read inference status: {exc}", file=sys.stderr)
+            return 1
+        completed_round = status.get("completed_round") if isinstance(status, dict) else None
+        if type(completed_round) is not int or completed_round not in (1, 2) or status.get("status") != "SUCCESS":
+            print("Export requires successful inference and a completed round", file=sys.stderr)
+            return 1
+        inference["completed_round"] = completed_round
+        if "pln_fallbacks" in status:
+            inference["pln_fallbacks"] = status["pln_fallbacks"]
     barcodes = [line.strip() for line in Path(args.barcodes).read_text().splitlines() if line.strip()]
     clones = {row["cell"]: row for row in _rows(args.clone_post)}
     segments = list(_rows(args.segments))
@@ -166,25 +188,21 @@ def export_public(args):
     final_rows = []
     if args.joint_post:
         seen = set()
-        totals = {}
-        altered = {}
-        # A physical interval can carry several joint states at once (chr20:
-        # 20c_amp and 20c_bamp over the same 18.5 Mb). Counting each row would
-        # double that stretch of DNA in cnv_burden, so altered length is the
-        # union of interval coordinates per cell, not a sum over rows.
+        evaluated_intervals = {}
         altered_intervals = {}
         for row in _rows(args.joint_post):
-            key = (row["cell"], row.get("CHROM", ""), row.get("seg", ""))
+            cell = row["cell"]
+            chrom = row.get("CHROM", "")
+            state = row.get("cnv_state", "")
+            # 多等位状态可以共享坐标，邻近区段也可能重叠。两种长度均按物理区间计。
+            span = (chrom, int(row["seg_start"]), int(row["seg_end"]))
+            evaluated_intervals.setdefault(cell, set()).add(span)
+            if state in {"amp", "bamp", "del", "bdel"}:
+                altered_intervals.setdefault(cell, set()).add(span)
+            key = (cell, chrom, row.get("seg", ""))
             if key in seen:
                 continue
             seen.add(key)
-            length = int(row["seg_end"]) - int(row["seg_start"]) + 1
-            totals[row["cell"]] = totals.get(row["cell"], 0) + length
-            state = row.get("cnv_state", "")
-            if state in {"amp", "bamp", "del", "bdel"}:
-                altered_intervals.setdefault(row["cell"], []).append(
-                    (row.get("CHROM", ""), int(row["seg_start"]), int(row["seg_end"]))
-                )
             ikey = (row.get("CHROM", ""), row.get("seg_start", ""), row.get("seg_end", ""))
             ident = id_lookup.get((*ikey, state)) or id_lookup.get((*ikey, None))
             if ident and row["cell"] in clones:
@@ -200,39 +218,26 @@ def export_public(args):
                     pcnv == pcnv and pcnv > per_interval_best[pkey][0]
                 ):
                     per_interval_best[pkey] = (pcnv, state)
-        for cell, spans in altered_intervals.items():
-            merged = []
-            for chrom, start, end in sorted(spans):
-                if merged and merged[-1][0] == chrom and start <= merged[-1][2] + 1:
-                    merged[-1][2] = max(merged[-1][2], end)
-                else:
-                    merged.append([chrom, start, end])
-            altered[cell] = sum(end - start + 1 for _, start, end in merged)
-        burden = {
-            cell: f"{altered.get(cell, 0) / total:.6f}"
-            for cell, total in totals.items() if total
-        }
+        for cell, spans in evaluated_intervals.items():
+            total = _union_length(spans)
+            if total:
+                burden[cell] = f"{_union_length(altered_intervals.get(cell, ())) / total:.6f}"
         # one row per (cell, PHYSICAL interval): strip the |state suffix so the
         # amp/bamp alternatives collapse to the single higher-probability call
         for (cell, ident), (_pcnv, state) in per_interval_best.items():
             final_rows.append((cell, ident.split("|")[0], state))
-    _write_tsv(
-        out / "cnv" / "cell_segment_states.tsv.gz",
-        ["cell_barcode", "segment_id", "cnv_state"],
-        state_rows,
-    )
-
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
+        rscript = getattr(args, "rscript_command", ["Rscript"])
         counts = {}
         alleles = {}
         if args.count_rds:
             dest = tmp / "counts.tsv"
-            _count_summary(args.count_rds, dest)
+            _count_summary(args.count_rds, dest, rscript)
             counts = {row["cell"]: row for row in _rows(dest)}
         if args.allele_rds:
             dest = tmp / "alleles.tsv"
-            _allele_summary(args.allele_rds, dest)
+            _allele_summary(args.allele_rds, dest, rscript)
             alleles = {row["cell"]: row["n_snp"] for row in _rows(dest)}
 
     evaluated_cells = {
@@ -289,11 +294,15 @@ def export_public(args):
         ["cell_barcode", "clone_id", "malignancy_call", "malignancy_prob"],
         assignments,
     )
-    tree_src = Path(args.clone_tree) if args.clone_tree else None
-    if tree_src and tree_src.exists():
-        dest = out / "cnv" / "cell_phylogeny.rds"
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(tree_src, dest)
+    required = set(REQUIRED_DATA)
+    published = set(REQUIRED_DATA)
+    if args.clone_tree:
+        rel = "cnv/cell_phylogeny.rds"
+        required.add(rel)
+        tree_src = Path(args.clone_tree)
+        if tree_src.is_file():
+            shutil.copyfile(tree_src, out / rel)
+            published.add(rel)
 
     if args.expression_dir:
         src = Path(args.expression_dir)
@@ -302,22 +311,30 @@ def export_public(args):
         # STARsolo writes uncompressed 10x files; normalise to .gz in the package
         for name in ("matrix.mtx", "features.tsv", "barcodes.tsv"):
             plain, gz = src / name, src / f"{name}.gz"
-            target = dest_dir / f"{name}.gz"
+            rel = f"expression/{name}.gz"
+            required.add(rel)
+            target = out / rel
             if gz.exists():
                 shutil.copyfile(gz, target)
             elif plain.exists():
                 with plain.open("rb") as fin, gzip.open(target, "wb") as fout:
                     shutil.copyfileobj(fin, fout)
+            else:
+                continue
+            published.add(rel)
 
     if args.allele_rds_copy:
+        rel = "allele/phased_allele_counts.rds"
+        required.add(rel)
         src = Path(args.allele_rds_copy)
         if src.exists():
-            dest_dir = out / "allele"
-            dest_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dest_dir / "phased_allele_counts.rds")
+            dest = out / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+            published.add(rel)
 
     sample_status = args.sample_status
-    artifacts = _artifact_manifest(out, inputs={
+    artifacts = _artifact_manifest(out, published, inputs={
         "clone_post": args.clone_post,
         "segments": args.segments,
         "joint_post": args.joint_post,
@@ -325,20 +342,11 @@ def export_public(args):
         "allele_rds": args.allele_rds,
         "clone_tree": args.clone_tree,
         "barcodes": args.barcodes,
+        "inference_status": status_path,
     })
-    required = {"metadata/cell_metadata.tsv.gz", "cnv/segments.tsv.gz",
-                "cnv/cell_segment_states.tsv.gz", "cnv/cell_segment_final.tsv.gz",
-                "cnv/clone_assignments.tsv.gz"}
     present = {a["path"] for a in artifacts["files"]}
     missing_required = sorted(required - present)
-    if args.expression_dir:
-        expr_required = {"expression/matrix.mtx.gz", "expression/features.tsv.gz",
-                         "expression/barcodes.tsv.gz"}
-        missing_required = sorted(set(missing_required) |
-                                  (expr_required - present))
-    if args.allele_rds_copy:
-        missing_required = sorted(set(missing_required) |
-                                  ({"allele/phased_allele_counts.rds"} - present))
+    delivery_mode = getattr(args, "delivery_mode", "data")
     manifest = {
         "sample_id": args.sample_id,
         "sample_status": sample_status,
@@ -355,33 +363,19 @@ def export_public(args):
         "table_export_complete": not missing_required,
         "core_data_complete": not missing_required,
         "export_status": "SUCCESS" if not missing_required else "FAILED",
-        "plot_status": "pending",
-        # Delivery needs the figures too, so this stays false until they exist
-        # in the package. Inference success is independent of plotting.
-        "delivery_complete": False,
+        "delivery_mode": delivery_mode,
+        "plot_status": "pending" if delivery_mode == "full" else "not_requested",
+        "delivery_complete": delivery_mode == "data" and sample_status == "SUCCESS" and not missing_required,
+        "required_data": sorted(required),
         "missing_required": missing_required,
         "h5ad": "not_written_optional",
         "artifacts": artifacts,
     }
-    checkpoint = getattr(args, "inference_checkpoint", None)
-    if checkpoint:
-        inference = json.loads(Path(checkpoint).read_text()).get("inference")
-        if inference:
-            manifest["inference"] = inference
-    (out / "run").mkdir(parents=True, exist_ok=True)
-    (out / "qc").mkdir(parents=True, exist_ok=True)
-    (out / "run" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    (out / "qc" / "qc_summary.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    # regenerate the file list so it also covers the two manifests just written
-    manifest["artifacts"] = _artifact_manifest(out, inputs={
-        "clone_post": args.clone_post, "segments": args.segments,
-        "joint_post": args.joint_post, "count_rds": args.count_rds,
-        "allele_rds": args.allele_rds, "clone_tree": args.clone_tree,
-        "barcodes": args.barcodes,
-    })
-    (out / "run" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    if inference:
+        manifest["inference"] = inference
+    write_manifest(out, manifest)
     print(json.dumps({k: v for k, v in manifest.items() if k != "artifacts"}))
-    return 0
+    return 1 if missing_required else 0
 
 
 def add_export_arguments(parser):
@@ -392,13 +386,18 @@ def add_export_arguments(parser):
     parser.add_argument("--joint-post")
     parser.add_argument("--count-rds")
     parser.add_argument("--allele-rds")
+    parser.add_argument("--rscript-command", type=shlex.split, default=["Rscript"],
+                        help="Rscript executable and optional command prefix for RDS summaries")
     parser.add_argument("--clone-tree")
     parser.add_argument("--expression-dir",
                         help="10x matrix directory to copy into the public package")
     parser.add_argument("--allele-rds-copy",
                         help="phased allele table to copy into the public package")
     parser.add_argument("--sample-status", default="SUCCESS")
+    parser.add_argument("--delivery-mode", choices=("data", "full"), default="data",
+                        help="Data delivery, or prepare data for subsequent figure registration")
     parser.add_argument("--inference-checkpoint", help="HaploSwift inference checkpoint from the same run")
+    parser.add_argument("--inference-status", help="Completion status for the exported inference result")
     parser.add_argument("--outdir", required=True)
 
 

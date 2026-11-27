@@ -37,12 +37,14 @@ pln_rebind <- function(pkg, name, new_fun) {
 }
 
 pln_load_kernel <- function() {
-  src <- file.path(pln_patch_dir, "pln_kernel_b1_v4.cpp")
-  if (!file.exists(src)) stop("Kernel source not found: ", src)
-  cache <- file.path(pln_patch_dir, "src_cache")
-  dir.create(cache, showWarnings = FALSE, recursive = TRUE)
   env <- new.env(parent = baseenv())
-  Rcpp::sourceCpp(src, env = env, cacheDir = cache, rebuild = FALSE)
+  installed <- getOption("haploswift.native.root")
+  cache <- file.path(if (is.null(installed)) tempdir() else installed, "p2_pln_agh/src_cache")
+  if (!is.null(installed) && !isTRUE(getOption("haploswift.sealing"))) {
+    sys.source(file.path(cache, "load.R"), envir = env)
+  } else {
+    Rcpp::sourceCpp(file.path(pln_patch_dir, "pln_kernel_b1_v4.cpp"), env = env, cacheDir = cache)
+  }
   env
 }
 

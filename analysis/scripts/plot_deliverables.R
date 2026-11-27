@@ -2,8 +2,8 @@
 # Default three deliverable figures, built from a finished HaploSwift result
 # directory. The sample name comes from metadata/manifest.json.
 #   consensus_segments : 41 physical consensus intervals (never the 42 export rows)
-#   clone_profiles     : bulk_clones_final, clone sizes from clone_post_2
-#   cnv_landscape      : joint_post_2 + tree_final_2, NOT_EVALUATED cells excluded
+#   clone_profiles     : bulk_clones_final 和已完成轮次的 clone_post
+#   cnv_landscape      : 已完成轮次的 joint_post 与 tree_final，排除 NOT_EVALUATED 细胞
 # Candidate vs final state tables are both produced by haploswift_export.py;
 # the landscape uses the final hard call, not the candidate rows.
 suppressPackageStartupMessages({
@@ -23,7 +23,7 @@ dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 # A missing manifest, unparsable JSON or absent jsonlite is a hard error: falling
 # back to a generic label would render a mislabelled figure while the package
 # still reported delivery_complete = TRUE.
-read_sample_id <- function(public_dir) {
+read_manifest <- function(public_dir) {
   mf <- file.path(public_dir, "run", "manifest.json")
   if (!file.exists(mf)) {
     stop("cannot read sample_id: manifest not found at ", mf, call. = FALSE)
@@ -38,10 +38,16 @@ read_sample_id <- function(public_dir) {
   if (is.null(v) || !nzchar(v)) {
     stop("manifest has no usable sample_id: ", mf, call. = FALSE)
   }
-  as.character(v)
+  parsed
 }
 
-sample_id <- read_sample_id(public_dir)
+manifest <- read_manifest(public_dir)
+sample_id <- manifest$sample_id
+# 历史结果包没有轮次字段，其交付契约固定读取第二轮。
+completed_round <- manifest$inference$completed_round
+if (is.null(completed_round)) completed_round <- 2L
+if (!completed_round %in% 1:2) stop("manifest has no valid completed inference round")
+round_tsv <- function(name) file.path(numbat_dir, sprintf("%s_%d.tsv", name, completed_round))
 
 theme_set(theme_bw(base_size = 9) +
   theme(panel.grid.minor = element_blank(),
@@ -57,14 +63,11 @@ save_both <- function(plot, name, width, height) {
 }
 
 ## ---------- shared: evaluated cell set ----------
-# joint_post_2 and clone_post_2 carry all 5,854 filtered cells, but the public
-# deliverable and the allele-aware credentials cover only the 5,851 cells with
-# allele records. Every figure is restricted to that public set so a reader can
-# never see a cell that the exported metadata marks NOT_EVALUATED.
+# 图件与导出元数据使用相同的可评价细胞集合。
 meta <- fread(file.path(public_dir, "metadata", "cell_metadata.tsv.gz"))
 evaluated_cells <- meta[inference_status == "SUCCESS", cell_barcode]
 cat(sprintf("public evaluated cells: %d of %d\n", length(evaluated_cells), nrow(meta)))
-segs <- fread(file.path(numbat_dir, "segs_consensus_2.tsv")) %>%
+segs <- fread(round_tsv("segs_consensus")) %>%
   mutate(CHROM = factor(as.character(CHROM), levels = as.character(1:22)),
          cnv_state = factor(cnv_state,
            levels = c("neu", "loh", "amp", "del", "bamp", "bdel")))
@@ -103,7 +106,7 @@ save_both(consensus, "consensus_segments", 9, 6)
 # Native Numbat layout: plot_bulks -> plot_psbulk melts logFC and pHF into two
 # faceted rows with independent y axes. That is the reference visual semantics;
 # the earlier custom overlay hid the allele signal under a full-height fill.
-clones <- fread(file.path(numbat_dir, "clone_post_2.tsv"))
+clones <- fread(round_tsv("clone_post"))
 # Size is reported on the PUBLIC evaluated set so the title matches
 # cell_metadata.tsv.gz. The pseudobulk itself is Numbat's own aggregation over
 # all 5,854 filtered cells; that difference is stated, not silently patched.
@@ -134,9 +137,8 @@ profiles_native <- plot_bulks(
 save_both(profiles_native, "clone_profiles", 16, 9)
 
 ## ---------- 3. cnv_landscape ----------
-# Numbat$new() reads joint_post_2, which holds all 5,854 filtered cells. Drop the
-# NOT_EVALUATED cells so the heatmap matches cell_metadata.tsv.gz exactly.
-nb <- Numbat$new(out_dir = numbat_dir, i = 2)
+# 热图也使用导出所记录的最终轮次和可评价细胞。
+nb <- Numbat$new(out_dir = numbat_dir, i = completed_round)
 nb$joint_post <- nb$joint_post[cell %in% evaluated_cells]
 nb$clone_post <- nb$clone_post[cell %in% evaluated_cells]
 cat(sprintf("landscape cells after filtering: %d\n", uniqueN(nb$joint_post$cell)))
@@ -155,7 +157,7 @@ ggsave(file.path(outdir, "cnv_landscape.png"), p, width = 15, height = 9, dpi = 
 # Topology-only variant was attempted (branch_length=FALSE, root_edge=FALSE) but
 # renders unusable: the heatmap collapses to a sliver and the canvas is mostly
 # blank. Not delivered. The branch-length view stays the single landscape output
-# and tree_final_2 remains the authoritative topology file.
+# 拓扑来自交付轮次的 tree_final 文件。
 
 cat(sprintf("physical_intervals=%d clones=%d evaluated_cells=%d\n",
             nrow(segs), length(present), length(evaluated_cells)))

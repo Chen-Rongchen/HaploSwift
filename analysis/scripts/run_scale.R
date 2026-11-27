@@ -22,8 +22,11 @@ args <- parse_args(opt)
 parse_bool <- function(x) toupper(as.character(x)) %in% c("TRUE", "T", "1", "YES")
 do_plot <- parse_bool(args$plot)
 c1_call_log <- parse_bool(args$c1_call_log)
+benchmark <- identical(Sys.getenv("HAPLOSWIFT_BENCHMARK"), "1")
 dir.create(args$outdir, showWarnings = FALSE, recursive = TRUE)
 dir.create(args$profdir, showWarnings = FALSE, recursive = TRUE)
+status_path <- file.path(args$profdir, "inference_status.json")
+unlink(status_path)
 
 root <- Sys.getenv("HAPLOSWIFT_ROOT", unset = "")
 if (!nzchar(root)) root <- normalizePath(file.path(getwd()))
@@ -51,7 +54,7 @@ if (identical(args$pln_fit, "reuse")) {
   dir.create(fit_audit)
   attach_pln_reuse(root, fit_audit)
 } else if (!identical(args$pln_fit, "reference")) {
-  stop("pln_fit 必须为 reference 或 reuse")
+  stop("pln_fit must be reference or reuse")
 }
 message("[pln_fit] ", args$pln_fit)
 
@@ -80,11 +83,15 @@ if (exists("get_exp_sc", ns, inherits = FALSE)) {
   }
   unlockBinding("get_exp_sc", ns); assign("get_exp_sc", sc_wrap, ns); lockBinding("get_exp_sc", ns)
 }
+round_evaluated <- 0L
 if (exists("get_exp_post", ns, inherits = FALSE)) {
   orig_post <- get("get_exp_post", ns)
   post_wrap <- function(...) {
     write_stage("get_exp_post_enter")
     ans <- orig_post(...)
+    # Numbat 1.5.2 每轮直接调用 get_exp_post。只有 run_numbat 正常返回
+    # Success 后，才把实际执行的最后一轮登记为完成。
+    round_evaluated <<- get("i", envir = parent.frame(), inherits = FALSE)
     write_stage("get_exp_post_end", if (!is.null(ans)) as.character(NROW(ans)) else "NULL")
     ans
   }
@@ -177,14 +184,20 @@ nb <- run_numbat(
 )
 elapsed <- proc.time() - t0
 write_stage("run_numbat_end")
-outcome <- inference_status(nb)
-if (outcome$status == "SUCCESS" && identical(args$pln_fit, "reuse")) summarize_pln_reuse(fit_audit)
-if (outcome$status == "SUCCESS" && exists("expected_nni", inherits = FALSE)) {
-  handoff <- fread(file.path(args$profdir, "fixed_handoff.tsv"))
+outcome <- inference_status(nb, round_evaluated)
+if (identical(args$pln_fit, "reuse")) {
+  summarize_pln_reuse(fit_audit)
   counts <- fread(fit_summary)
-  stopifnot(nrow(handoff) == 2L, all(handoff$parent_pid != handoff$export_pid),
-            all(handoff$dnj_exit == 0L), counts$reuse_integrals > 0,
-            counts$reference_error_attempts == 0, counts$reference_input_attempts == 0)
+  outcome$pln_fallbacks <- list(reference_input = counts$reference_input_attempts,
+                               reference_error = counts$reference_error_attempts)
+}
+if (benchmark) {
+  if (exists("expected_nni", inherits = FALSE)) {
+    handoff <- fread(file.path(args$profdir, "fixed_handoff.tsv"))
+    check_benchmark_outcome(outcome, handoff, counts)
+  } else {
+    check_benchmark_outcome(outcome)
+  }
 }
 saveRDS(nb, file.path(args$outdir, "numbat_result.rds"))
 fwrite(data.frame(
@@ -201,6 +214,8 @@ fwrite(data.frame(
   n_cells = qc$n_cells
 ), file.path(args$profdir, "proc_time.tsv"), sep = "\t")
 writeLines(list.files(args$outdir, recursive = TRUE), file.path(args$profdir, "output_files.txt"))
-jsonlite::write_json(outcome, file.path(args$profdir, "inference_status.json"), auto_unbox = TRUE)
+status_tmp <- tempfile(".inference_status-", tmpdir = args$profdir)
+jsonlite::write_json(outcome, status_tmp, auto_unbox = TRUE)
+stopifnot(file.rename(status_tmp, status_path))
 message(if (outcome$status == "SUCCESS") "Inference finished: " else "Inference NO_CNV: ", args$outdir)
 message("elapsed(s): ", unname(elapsed[["elapsed"]]))

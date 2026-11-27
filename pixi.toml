@@ -2,11 +2,11 @@
 channels = ["conda-forge", "bioconda"]
 name = "HaploSwift"
 platforms = ["linux-64"]
-version = "0.2.8"
+version = "0.2.9"
 
 [dependencies]
 python = "3.12.*"
-r-base = ">=4.3,<5"
+r-base = "==4.4.3"
 samtools = "*"
 htslib = "*"
 bcftools = "*"
@@ -22,9 +22,11 @@ r-tidyr = "*"
 r-ggplot2 = "*"
 r-optparse = "*"
 eagle2 = ">=2.4.1,<3"
-r-numbat = ">=1.5.2,<2"
+r-numbat = "==1.5.2"
 star = "==2.7.11b"
 r-rcpp = ">=1.1.2,<2"
+r-svglite = ">=2.2.2,<3"
+r-rsvg = ">=2.6.1,<3"
 
 [activation.env]
 OMP_NUM_THREADS = "16"
@@ -47,8 +49,8 @@ cmd = "python -m unittest discover -s analysis/scripts -p 'test_*.py'"
 description = "运行输入配置、检查点、交付表和内存采样单元测试"
 
 [tasks.test-native]
-cmd = "Rscript --vanilla analysis/scripts/test_pln_fit_reuse.R"
-description = "用锁定工具链验证 PLN 积分复用"
+cmd = "Rscript --vanilla analysis/scripts/test_pln_fit_reuse.R && Rscript --vanilla analysis/scripts/test_allele_likelihood.R && Rscript --vanilla analysis/scripts/test_inference_status.R && Rscript --vanilla analysis/scripts/test_eagle_commands.R"
+description = "验证数值内核、推断终止状态及 Eagle2 入口"
 
 [tasks.example-atc2]
 cmd = "bash examples/ATC2/run.sh"

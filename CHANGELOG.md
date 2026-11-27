@@ -1,4 +1,13 @@
-# 版本记录
+# Changelog
+
+## 0.2.9 (2026-11-28)
+
+- Compute CNV burden from physical interval unions by cell and chromosome. Write the cell-segment state table once.
+- Verify data-only and full deliveries. Exclude self-referential manifest hashes and preserve artifact provenance.
+- Deliver inference outputs according to the recorded status and completed round. Log supported numerical fallbacks while retaining the strict benchmark contract in benchmark mode.
+- Check allele-likelihood and PLN depth boundaries. Quote upstream paths and propagate pileup and Eagle2 failures.
+- Pin R 4.4.3 and Numbat 1.5.2. Seal optimized binaries and sample process-tree PSS by process identity.
+- Add regression tests and reproducible r70 figure rendering to CI. The formal benchmark retains the original run commit `036d995` and equivalent archived source `2dc78fa`.
 
 ## 0.2.8 交付候选（2026-11-23）
 

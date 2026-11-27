@@ -6,6 +6,9 @@ binary=$(realpath "$2")
 patchfile=$(realpath "$(dirname "$0")/../nni_branch_lengths/scistreer-1.2.0.patch")
 prefix=$(Rscript --vanilla -e 'cat(dirname(dirname(R.home())))')
 test "$prefix/bin/R" -ef "$(command -v R)"
+mkdir -p "$prefix/libexec/haploswift"
+exec 9>"$prefix/libexec/haploswift/install.lock"
+flock 9
 printf '%s  %s\n' 6c445f61042866d1aef2e8ccae402d79dab657f880a1b07d02db9819cf25cd0e "$archive" 94e1780def3df119b019712d4da2ecec08f696da6a9dc1d0dd077777ee3cbfe7 "$patchfile" eb269f5020efd601cac9b0972df421b0dc77708ce434c914250715da213f13cc "$binary" | sha256sum -c -
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT

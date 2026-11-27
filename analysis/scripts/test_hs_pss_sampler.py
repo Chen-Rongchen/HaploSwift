@@ -2,6 +2,8 @@
 """Acceptance tests for hs_pss_sampler: G1 identity, G2 simultaneity,
 G3 provenance, G4 synthetic reuse semantics."""
 
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -53,14 +55,14 @@ class LiveTreeTests(unittest.TestCase):
         # root shell spawns a sleeping child; both carry the marker in argv
         cls.proc = subprocess.Popen(
             ["sh", "-c", f"sleep 60 & sleep 60; echo {MARK}"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
         time.sleep(1.0)
 
     @classmethod
     def tearDownClass(cls):
-        cls.proc.kill()
-        subprocess.run(["pkill", "-f", MARK], capture_output=True)
+        os.killpg(cls.proc.pid, signal.SIGKILL)
+        cls.proc.wait()
 
     def test_snapshot_finds_tree_with_identity(self):
         rows = s.snapshot(MARK)
@@ -88,7 +90,7 @@ class LiveTreeTests(unittest.TestCase):
         """G3: binding to one instance must not sweep in other same-named trees."""
         other = subprocess.Popen(
             ["sh", "-c", f"sleep 30; echo {MARK}"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
         )
         try:
             time.sleep(0.5)
@@ -102,7 +104,8 @@ class LiveTreeTests(unittest.TestCase):
                              "root-pid binding must exclude the unrelated tree")
             self.assertIn(self.proc.pid, pids_by_root)
         finally:
-            other.kill()
+            os.killpg(other.pid, signal.SIGKILL)
+            other.wait()
 
 
 if __name__ == "__main__":
