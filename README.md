@@ -1,6 +1,6 @@
 # HaploSwift
 
-[中文说明](README.zh-CN.md) · [Changelog](CHANGELOG.md)
+[Changelog](CHANGELOG.md)
 
 HaploSwift is a Numbat-based engine for haplotype-aware copy-number inference from single-cell RNA-seq. It delivers CNV profiles, cell classifications, clone assignments and cell trees. In paired benchmarks on three datasets, HaploSwift reduced inference wall time and peak process-tree memory. [Benchmark results and scope](docs/benchmark.md)
 
@@ -33,7 +33,11 @@ Use `pixi run haploswift` to invoke the CLI. The examples explicitly select `eng
 ## Reproduce results
 
 - `pixi run test` checks public configurations and Python unit tests.
-- `pixi run test-native` runs the PLN integral-reuse regression.
+- `pixi run test-native` checks the numerical kernels, inference termination and Eagle2 workflow.
 - `pixi run plot-paper` redraws the paper figures from the checked-in source tables. [Figure sources](paper/figures/README.md)
 - The [benchmark record](paper/benchmarks/README.md) lists the frozen engine, input hashes, schedules and measurement tables.
-- [Release verification](.github/workflows/verify.yml) checks both Pixi lock files and the validated backend. Cite HaploSwift and Numbat using [CITATION.cff](CITATION.cff).
+- [Release verification](.github/workflows/verify.yml) checks both Pixi lock files and the optimized backend.
+
+## Citation
+
+Cite HaploSwift and Numbat using [CITATION.cff](CITATION.cff).

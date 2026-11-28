@@ -39,13 +39,14 @@ Eagle2 is GPL-3.0. HaploSwift invokes it as a separate executable and does not
 link against or redistribute its source. Distributors who bundle Eagle2 must
 comply with GPL-3.0 for that component.
 
-基于 Numbat 修改的辅助代码沿用 Numbat 的 MIT 许可，包括
-analysis/patches/p4_eagle/pileup_and_phase_eagle.R 修改的 SNP pileup 与分相流程。
-analysis/patches/pln_fit_reuse/poilog.hpp 基于 hahmmr 1.0.0 的一元
-Poisson–lognormal 积分代码，沿用 hahmmr 的 MIT 许可。
-analysis/patches/nni_branch_lengths/scistreer-1.2.0.patch 修改 GPL-3 许可的
-scistreer 1.2.0 源码，该补丁和修补后的 scistreer 适用 GPL-3。
-许可正文及上游源码身份见该目录的 COPYING 和 provenance.tsv。
+Helper code adapted from Numbat retains its MIT license. This includes the
+SNP pileup and phasing workflow in analysis/patches/p4_eagle/pileup_and_phase_eagle.R.
+The univariate Poisson–lognormal quadrature in analysis/patches/pln_fit_reuse/poilog.hpp
+comes from hahmmr 1.0.0 and retains its MIT license.
+The patch in analysis/patches/nni_branch_lengths/scistreer-1.2.0.patch
+modifies scistreer 1.2.0. The patch and patched scistreer are covered by GPL-3.
+See COPYING and provenance.tsv in the patch directory for the license text and
+the upstream source identifier.
 
 Copyright (c) 2022 Teng Gao
 Copyright (c) 2023 hahmmr authors
