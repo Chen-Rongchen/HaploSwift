@@ -1,4 +1,4 @@
-"""重放冻结配对顺序，并从逐臂验收记录生成正式性能表。"""
+"""Replay the frozen schedule and summarize accepted benchmark arms."""
 import argparse
 import csv
 import fcntl
@@ -58,7 +58,7 @@ def require(condition, message):
 
 
 def accept(dest, item, measurement):
-    """验收与正式运行相同的两轮表、树、输入细胞和资源记录。"""
+    """Verify both rounds, cell counts and resource records against the benchmark contract."""
     require(all(str(measurement[key]) == item[key] for key in ("sequence", "sample", "pair", "method")),
             f"Measurement and schedule disagree for {dest.name}")
     require(measurement["exit_code"] == 0 and not measurement["monitor_errors"]

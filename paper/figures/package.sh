@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 规模图与源表的哈希共用一份清单，正式与暂定图始终成对入包。
+# Package the paired scaling figures and their source-table hashes from the same manifest.
 set -euo pipefail
 sha256sum --check --strict scaling-render.sha256
 mapfile -t scaling_pdfs < <(awk '$2 ~ /^Fig[23](_provisional)?\.pdf$/ {print $2}' scaling-render.sha256)
 case "${scaling_pdfs[*]}" in
   'Fig2.pdf Fig3.pdf'|'Fig2_provisional.pdf Fig3_provisional.pdf') ;;
-  *) printf '%s\n' "请先运行 draw.R 生成同版规模图及校验记录。" >&2; exit 1 ;;
+  *) printf '%s\n' "Run draw.R first to generate the matching scaling figures and checksums." >&2; exit 1 ;;
 esac
 files=(README.md draw.R architecture.R fig1a_redrawn.svg mechanisms.R prepare.R verify_render.py package.sh scaling-render.sha256 source/*.tsv source/*.tsv.gz)
 for format in pdf svg png; do

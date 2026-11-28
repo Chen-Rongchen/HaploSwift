@@ -1,4 +1,4 @@
-# 从本目录读取冻结的 TSV，使用 Pixi 锁中的 R、ggplot2 和 patchwork。
+# Read frozen TSVs here and render with R, ggplot2 and patchwork from the Pixi lock.
 suppressPackageStartupMessages({library(data.table);library(ggplot2);library(patchwork)})
 setDTthreads(1)
 options(device=function(...) grDevices::cairo_pdf(tempfile(fileext=".pdf"),...))
@@ -51,7 +51,7 @@ errors[,error:=abs(estimate-kronrod)]
 errors[,engine:=factor(ifelse(backend=="agh40","AGH40","Original"),c("Original","AGH40"))]
 ink_error <- c(Original=off,AGH40=hs)
 
-# Fig. 1 是方法总览。数值误差由 Fig. 3 表达。
+# Fig. 1 gives the methods overview. Fig. 3 reports numerical errors.
 source("architecture.R")
 source("mechanisms.R")
 write_fig1(figure_formats)
@@ -61,7 +61,7 @@ write_figure("Fig1d",180,heights[4],panels$d,formats=figure_formats)
 h <- fread(cmd="gzip -dc source/heat_cells.tsv.gz")
 
 error_medians <- errors[,.(median_error=median(error)),by=engine]
-# 主体用单个字符串保留乘号两侧字距。两个标签共享上标的排版高度。
+# Use one baseline string for spacing around the multiplication sign. Superscripts share a height.
 error_medians[, direct:=ifelse(engine=="Original",'"0.0321"^phantom("−6")','"3.88 × 10"^"−6"')]
 error_medians[, lab_x:=median_error/.8]
 error_ratio <- error_medians[engine=="Original",median_error]/error_medians[engine=="AGH40",median_error]
@@ -84,7 +84,7 @@ ep <- ggplot(errors,aes(error,colour=engine,linetype=engine))+
  labs(tag="a",title="Fixed-state PLN error",
       x="Absolute log-likelihood error",y="Cumulative fraction")+
  theme(legend.position="bottom",legend.key.width=mm(6.5),plot.margin=margin(4,6,3,5))
-# Fig. 2 绝对性能。每个数据集的两条中位数条形上叠加原始技术重复。
+# Fig. 2 shows raw technical replicates on the two median bars for each dataset.
 r <- read_tab("runs")
 r[, `:=`(arm=method(method),sample=sample_id(sample))]
 med <- read_tab("medians")
@@ -144,14 +144,14 @@ draw_resource_comparison <- function(draft=FALSE) {
   panels <- comparison$layout[grepl("^panel-",comparison$layout$name),]
   panels <- panels[order(panels$l),]
   y <- scales::rescale(pair_centers,from=resource_y_limits)
-  # 在各绘图区外增加相同宽度的注释列，从右向左插入以保留原列坐标。
+  # Insert equal-width label columns from right to left to preserve the plot positions.
   for(i in rev(seq_len(nrow(panels)))) {
     comparison <- add_effect_column(comparison,panels[i,],resource_effects[[i]],y,13,
                                     paste0("resource-effect-",i))
   }
   grid.draw(comparison)
 }
-# Fig. S1 先展示完整的技术配对，再展示固定状态下的分层误差。
+# Fig. S1 shows complete technical pairs followed by fixed-state errors by multiplier.
 s1_error_ticks <- seq(-8,0,by=2)
 s1_error_labels <- expression(10^"−8",10^"−6",10^"−4",10^"−2",10^"0")
 s1c <- ggplot(errors,aes(factor(phi),error,fill=engine))+
@@ -194,7 +194,7 @@ s1p <- (pairs_plot("wall_min","a","Paired inference runtime","Runtime (min, log 
                                             axis.title=element_text(size=8))
 save_fig("FigS1",(s1p/free(s1c,side="l"))+plot_layout(heights=c(1.12,.87)),140)
 
-# Fig. 3 的受控回放和完整推断计时保持不同边界。
+# Fig. 3 distinguishes the timing boundaries of controlled replays and full inference.
 wk <- read_tab("worker")[match(c("reference","reuse"),arm)]
 fit <- read_tab("fit")
 wc_replay <- data.table(setting=rep(c("No reuse","Reuse"),2),metric=rep(c("counts","seconds"),each=2),
@@ -254,7 +254,7 @@ zoom_figure <- ggplot(zoom,aes(value,short,fill=component))+
  theme(plot.title=element_text(margin=margin(1.6,0,3,0)))
 replays <- (replay|zoom_figure)+plot_layout(widths=c(1.18,1),guides="collect") &
           theme(legend.position="bottom")
-# Fig. S2 共用三列的中心及宽度。保留每个引擎按编号递增的原始克隆编号。
+# Share the three column centers and widths. Order each engine's original clone IDs numerically.
 sg <- read_tab("segments"); sg[,sample:=sample_id(sample)]
 cl <- read_tab("classes"); cl[,sample:=sample_id(sample)]
 classes <- c("normal","tumor")
@@ -307,7 +307,7 @@ draw_s2_classification <- function() {
   rect_at(xs+1.5,3.1,3,3,unname(fills),"#CCCCCC",.48)
   txt(xs+5.1,3.1,names(fills),8)
 }
-# 相对亮度使用线性 sRGB，取对比度更高的前景色。
+# Compute relative luminance in linear sRGB and choose the text color with higher contrast.
 s2_luminance <- function(fill) {
   rgb <- grDevices::col2rgb(fill)/255
   linear <- ifelse(rgb<=.04045,rgb/12.92,((rgb+.055)/1.055)^2.4)
@@ -342,7 +342,7 @@ draw_s2_overlap <- function() {
       }
       tick_size <- if(length(ids_x)>12) 7 else 8
       tick_y <- tops[rnd]+2.5
-      # TNBC1 R2 的编号交错排布，短刻度指向各列格心。
+      # Stagger TNBC1 round 2 labels and use short ticks to indicate cell centers.
       if(length(ids_x)>12) tick_y <- tick_y+1.9*((seq_along(xs)-1)%%2)
       line_at(xs,tops[rnd]+.35,xs,tops[rnd]+1.05,col="#82919D",lwd=.5)
       txt(xs,tick_y,ids_x,tick_size,muted,align="center")
@@ -455,7 +455,7 @@ write_figure("FigS4",180,sum(s4_heights)+sum(s4_gaps)+s4_bottom_pad,function() {
   in_panel(s4_bottom_pad,180,s4_heights[3],function(draft) draw_dna_composition(s4_heights[3]))
 },formats=figure_formats)
 
-# Fig. 4：两个图谱共享 SNU601 细胞及区段索引；克隆条对应相同成员。
+# Both Fig. 4 maps share SNU601 cell and segment indices. Clone strips show matching members.
 matched_calls <- h[complete.cases(state_off,state_hs)]
 discord <- matched_calls[state_off!=state_hs][order(cell_index,segment)][,marker:=.I]
 clone_map <- read_tab("heat_clones")
@@ -620,7 +620,7 @@ draw_tree_panel <- function(height) {
       node_x <- x_tree(nodes$depth[i])
       node_y <- scale_y(nodes$y[i])
       if (length(id)>1) {
-        # 冻结序列中一个节点最多七个事件，分两行绘制并连回原拓扑节点。
+        # Up to seven events share a node. Draw them on two rows and connect them to the same node.
         line_at(node_x+.65,node_y,node_x+2.1,node_y,navy,.56)
         grid.rect(mm(node_x+27.35),mm(node_y+.65),mm(50.5),mm(6.5),
                   gp=gpar(fill=NA,col="#A5B3BC",lwd=.54,lty=2))
@@ -698,7 +698,7 @@ write_figure("Fig4",180,187,function() {
   in_panel(1,74,76,function(draft) draw_dna(76),x=106)
 },formats=figure_formats)
 
-# Fig. S3 从整树评分到事件贡献，再展开 16b 的后代与输入概率。
+# Fig. S3 proceeds from tree scores to event contributions, then to 16b descendants and probabilities.
 tree_scores <- read_tab("margins")[pair==1][order(round,method(input))]
 event_scores <- read_tab("events")[pair==1 & round==1 & input=="official"][order(-fixed_minus_official)]
 descendants_16b <- read_tab("event_placements")[pair==1 & round==1 & mode=="events" & event=="16b"]
@@ -767,7 +767,7 @@ draw_16b <- function(height) {
   line_at(left,plot_y(y_breaks),right,plot_y(y_breaks),light,.65)
   line_at(left,plot_y(0),left,plot_y(1),gray,.68)
   line_at(left,plot_y(0),right,plot_y(0),gray,.68)
-  # 阶梯在零处使用 F(0)，并以原观测的跳点构造非负支持域。
+  # Start at F(0) and draw jumps at the original observations over the nonnegative domain.
   distribution <- ecdf(probability_differences)
   jumps <- knots(distribution)
   jumps <- jumps[jumps>0]
@@ -792,7 +792,7 @@ write_figure("FigS3",180,s3_lower_height+s3_gap+s3_top_height,function() {
   in_panel(0,88,s3_lower_height,function(draft) draw_16b(s3_lower_height),x=92)
 },formats=figure_formats)
 
-# Fig. 3：仅纳入两臂完成、各有第一及第二轮有效阶段记录的配对。
+# Include only pairs with valid stage records in both rounds of both arms.
 scaling_inputs <- file.path("source",c("scaling_arms.tsv","scaling_stages.tsv"))
 file_sha <- function(path) digest::digest(file=path,algo="sha256")
 input_hashes <- vapply(scaling_inputs,file_sha,"")
@@ -825,10 +825,10 @@ curve <- function(field,tag,title,label,divider=1) {
    center[,effect:=sprintf("−%.1f%%",100*(1-HaploSwift/Numbat))]
  }
  numbat_max <- max(center$Numbat)
- # 保持刻度范围固定，将效应量居中放在各规模的 Numbat 中位数点上方。
+ # Keep the axis limits fixed and center the effects above the Numbat medians.
  top <- max(values$value,numbat_max+.09*numbat_max)
  center[, `:=`(effect_x=cells,effect_y=Numbat+.05*numbat_max)]
- # 两处标注略向左上避开 Numbat 虚线。
+ # Move two labels up and left to clear the dashed Numbat line.
  center[cells==if(field=="wall_s") 7500 else 5000,
         `:=`(effect_x=cells-250,effect_y=effect_y+.028*numbat_max)]
  ggplot(central,aes(cells,value,colour=arm))+
@@ -854,7 +854,7 @@ diff <- diff[locations,on=.(cells,pair),nomatch=0]
 diff[,stage:=factor(variable,levels=c("other","expr","seed"),labels=c("Other","Per-cell CNV","Seed tree"))]
 share <- diff[,.(positive_top=sum(pmax(minutes,0)),
                  proportion=100*sum(minutes[variable %in% c("seed","expr")])/sum(minutes)),by=.(cells,pair,x)]
-# 将 10K P1 的 98.3% 标签放入 80 min 网格线与柱顶之间。
+# Place the 98.3% label for the first 10K pair between the bar and the 80-min gridline.
 share[,label_y:=positive_top-fifelse(cells==10000L & pair==1L,1.5,0)]
 repeat_bracket <- segmentsGrob(
   x0=unit(c(0,0,1),"npc"),x1=unit(c(1,0,1),"npc"),
@@ -877,13 +877,13 @@ wd <- ggplot(diff,aes(x,minutes,fill=stage))+
 expected <- data.table(cells=c(sizes[1:3],rep(10000,3)),pair=c(1L,1L,1L,1:3))
 finished <- nrow(fsetdiff(expected,accepted))==0L
 
-# 两张规模相关主图共享验收门禁及源表哈希。
+# The two figures that use scaling data share the validation and source-table hashes.
 figure_names <- c("Fig2","Fig3")
 accepted_names <- if(finished) figure_names else paste0(figure_names,"_provisional")
 curves <- (wb|wmem)+plot_layout(guides="collect") &
           theme(legend.position="bottom",legend.box.spacing=mm(1.15))
 fig2 <- function() {
-  # 将绝对性能图和规模曲线放在独立绘图区，避免共享左侧轴标题的列宽。
+  # Give absolute performance and scaling plots separate areas to retain their own y-axis widths.
   foot <- if(finished) 0 else 4
   in_panel(65.8,180,72.7,draw_resource_comparison)
   draw_plot_at(curves,0,foot-1.5,180,68.3-foot)

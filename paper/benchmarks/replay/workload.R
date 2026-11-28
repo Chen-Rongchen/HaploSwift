@@ -1,4 +1,4 @@
-# 从归档的树和 CNV 矩阵中提取实际计算规模。
+# Extract workload sizes from archived trees and CNV matrices.
 suppressPackageStartupMessages(library(data.table))
 setDTthreads(1)
 a <- commandArgs(TRUE); n <- a[1]; out <- a[2]

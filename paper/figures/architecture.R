@@ -1,4 +1,4 @@
-# Fig. 1 以示意对象呈现已核对的计算路径。Fig. 4 的汇总来自冻结图源。
+# Fig. 1 illustrates the verified computation. Fig. 4 summaries come from frozen tables.
 library(grid)
 family <- "Arial"
 ink <- "#263746"; muted <- "#596C79"; line <- "#A5B3BC"; pale <- "#EDF1F3"
@@ -28,7 +28,7 @@ title_at <- function(letter,title,h) {
             gp=gpar(fontfamily=family,fontface="bold",fontsize=14,col=ink))
   txt(10.5,h-5.5,title,9.6,valign="bottom")
 }
-# 模板保留几何与阅读顺序，以通用对象名展示。
+# Retain the geometry and reading order and use generic labels for the illustrated objects.
 wording <- function(draft,candidate,template) if(draft) template else candidate
 in_panel <- function(y,w,h,draw,draft=FALSE,x=0) {
   pushViewport(viewport(x=mm(x),y=mm(y),width=mm(w),height=mm(h),just=c("left","bottom")))
@@ -48,7 +48,7 @@ write_figure <- function(relative,w,h,draw,root=".",formats=c("pdf","svg")) {
   export_figure(base,formats)
   if(!"svg" %in% formats) unlink(svg)
 }
-# 三种交付格式使用同一份 SVG 排版。
+# The three output formats use the same SVG layout.
 export_figure <- function(base,formats) {
   if(!any(c("pdf","png") %in% formats)) return(invisible(NULL))
   pdf <- paste0(base,".pdf")
@@ -91,7 +91,7 @@ flow <- function(draft=FALSE) {
   title_at("a","Inputs and inherited inference workflow",flow_height)
   inputs <- c(37,93,149)
   rect_at(inputs,rep(80.3,3),47,6.1,"#F5F8FA",line,.55)
-  # 三种入口分别使用配对读段、比对文件加计数和输入包。
+  # The three entry points take paired reads, an alignment with counts, or prepared inputs.
   rect_at(c(20.2,21.02,21.84,22.66),81.28,.54,.9,c(navy,off,navy,off))
   line_at(23.35,81.28,25.35,81.28,navy,.75)
   line_at(c(20.05,22.2,24.15),79.36,c(21.7,23.68,25.35),79.36,navy,.85)
@@ -104,7 +104,7 @@ flow <- function(draft=FALSE) {
   txt(c(27.8,80.25,142.5),rep(80.3,3),
       c("10x sequencing reads","Aligned reads and counts","Prepared inputs"),8.55)
 
-  # FASTQ 完成比对和定量后，与带矩阵和细胞列表的 BAM 入口到达同一数据状态。
+  # Alignment and quantification bring FASTQ input to the same state as BAM with counts and a cell list.
   rect_at(74.5,58.7,139,32.0,NA,"#C4D0D8",.55)
   txt(7.6,72,"Preparation",8)
   line_at(37,77.25,37,72.75,muted,head=TRUE)
@@ -115,7 +115,7 @@ flow <- function(draft=FALSE) {
   txt(74.5,66.35,"Aligned and quantified data",8.35,align="center")
   txt(74.5,63.05,"Aligned reads, expression counts and cell list",7.45,muted,align="center")
 
-  # 表达证据直接向下传递，BAM 和细胞列表送入等位基因准备支路。
+  # Pass expression evidence downstream and send the BAM and cell list to allele preparation.
   line_at(31.5,61.25,31.5,49.6,navy,.7,head=TRUE)
   line_at(60.3,61.25,60.3,58.5,navy,.64,head=TRUE)
   txt(60.3,56.15,"cellsnp-lite",7.45,hs,align="center")
@@ -160,7 +160,7 @@ flow <- function(draft=FALSE) {
   xx <- c(17.8,46.7,75.6,104.5,133.4,162.3)
   line_at(xx[1],34.8,xx[1],27.65,navy,.74,head=TRUE)
 
-  # 用节点文字颜色标记优化和正确性修复，图注说明各处机制。
+  # Node text colors distinguish optimizations and correctness fixes. The legend describes each mechanism.
   rect_at(xx,rep(21.85,6),25.6,11.6,"white","#A9BAC6",.58)
   line_at(xx[-6]+12.8,24,xx[-1]-12.8,24,navy,.63,head=TRUE)
   grid.lines(mm(xx[1]+c(-4,-1,-1,1.6,1.6,4)),mm(c(24.1,24.1,25.9,25.9,24.1,24.1)),
@@ -209,8 +209,8 @@ gh_nodes <- function(k) {
 numeric_mechanisms <- function(draft=FALSE) {
   title_at("b","Likelihood computation",56)
   txt(5,47.5,"Adaptive quadrature (AGH40)",8.5)
-  # 每隔三个序号取一个真实节点，覆盖中心与两端。
-  # 两行共用横向尺度，适配节点保留原始节点之间的相对位置。
+  # Select every third quadrature node to cover the center and tails.
+  # Both rows use one horizontal scale. Adaptive nodes retain their relative positions.
   nodes <- gh_nodes(40)
   t <- nodes[seq.int(1L,40L,by=3L)]
   x_axis <- function(x) 38.5+2.72*x
@@ -228,7 +228,7 @@ numeric_mechanisms <- function(draft=FALSE) {
   line_at(origin_x,32.7,origin_x,40.5,off,.65,lty=2)
   dot(x_axis(t),37.2,.52,off)
 
-  # 曲线为示例峰形，竖线连接节点与函数高度。
+  # The example curve and vertical lines show the function height at each node.
   f <- function(z) exp(-.5*kappa*(z-mode)^2)
   line_at(6,8,71,8,off)
   line_at(x_axis(z),8,x_axis(z),8+13*f(z),hs,.49)
@@ -249,7 +249,7 @@ numeric_mechanisms <- function(draft=FALSE) {
     rect_at(x,y,13.5,5.8,unname(cc[keys]),"#B5C3CB",.48)
     txt(x,y,values,7.65,ink,align="center")
   }
-  # 用浅色端线将箭头接到整行结果。
+  # Connect the arrows to the full result row with light end bars.
   row_guide <- function(x,y) {
     edge <- range(x)+c(-6.75,6.75)
     line_at(edge[1],y,edge[2],y,line,.45)
@@ -294,7 +294,7 @@ sparse_mechanism <- function(draft=FALSE) {
   txt(8.3,22-(0:3)*4.6,gene_labels,8,muted,align="right")
   txt(sparse_x[cell],3.8,paste0("Scoring rows: ",paste(row_map,collapse=", ")),8,align="center")
 
-  # 上支构建全细胞中间表，下支将原矩阵和映射同时送入单细胞提取。
+  # The top branch constructs a dense all-cell intermediate. The bottom uses the original matrix and mapping.
   line_at(34,15.1,41.5,15.1,navy)
   line_at(41.5,15.1,41.5,22,navy)
   line_at(41.5,22,93,22,navy,head=TRUE)
@@ -328,7 +328,7 @@ sparse_mechanism <- function(draft=FALSE) {
   txt(163,23.55,cell_labels[cell],8,hs,align="center")
   draw_matrix(163,19.7,vector,8.2,4.6,1,draft)
 }
-# 候选树均用四个叶节点及相同的绘制范围、线宽。
+# Draw four leaves per candidate with a common scale and line width.
 nj_tree <- function(x,y,col) {
   join <- x+c(-3.1,3.1)
   tips <- rep(x+c(-9,9),each=2)
@@ -350,7 +350,7 @@ upgma_tree <- function(x,y,col) {
   dot(tip,levels,.37,col)
   dot(nodes[1],root_y,.51,"white",col)
 }
-# 方阵和下三角图标取自同一组四叶示意距离。
+# Both icons use the same schematic distances for four leaves.
 distance_glyph <- function(x,y,compact=FALSE) {
   distance <- as.matrix(dist(1:4))
   entries <- if(compact) lower.tri(distance) else matrix(TRUE,4,4)
@@ -367,7 +367,7 @@ seed_mechanism <- function(draft=FALSE) {
   center <- mean(arms)
   distance_glyph(center-13.6,42.4)
   txt(center+4.2,41.1,"Pairwise distances",8.3,align="center",valign="bottom")
-  # 同一输入分给两个引擎，每个引擎分别构建自己的两个候选。
+  # Pass the same input to both engines. Each engine builds its own two candidates.
   line_at(center,39.9,center,37.6,muted)
   line_at(arms[1],37.6,arms[2],37.6,muted)
   line_at(center,6,center,35,"#D5DEE3",.46)
@@ -402,7 +402,7 @@ seed_mechanism <- function(draft=FALSE) {
 }
 panels <- list(a=flow,b=numeric_mechanisms,c=sparse_mechanism,d=seed_mechanism)
 heights <- c(flow_height,56,41,51)
-# b、c 的视口各含留白，允许边缘重叠 1 mm 以收紧图间距。
+# The b and c viewports overlap by 1 mm within their margins to tighten panel spacing.
 figure1_gaps <- c(0,-1,0,0)
 figure1_height <- sum(heights)+sum(figure1_gaps)
 draw_fig1 <- function(include_workflow=TRUE) {

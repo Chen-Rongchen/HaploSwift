@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 编译原版源码，并在独立的 R 库登记运行时签名。
+# Build upstream packages and record runtime signatures in a separate R library.
 set -euo pipefail
 replay=$(cd "$(dirname "$0")" && pwd)
 project=$(realpath "$1")
@@ -8,7 +8,7 @@ cd "$project"
 sha256sum --check "$replay/OFFICIAL_ENVIRONMENT_SHA256SUMS"
 (cd "$archives" && sha256sum --check "$replay/OFFICIAL_SOURCES_SHA256SUMS")
 pixi install
-# Pixi 默认跳过 Bioconda 的数据安装脚本。真实推断加载这些参考表。
+# Pixi skips Bioconda post-install scripts. Inference loads these reference tables.
 pixi run bash -c '
   if ! Rscript --vanilla -e "quit(status = as.integer(!requireNamespace(\"GenomeInfoDbData\", quietly = TRUE)))"; then
     PREFIX="$CONDA_PREFIX" bash "$CONDA_PREFIX/bin/.bioconductor-genomeinfodbdata-post-link.sh"
