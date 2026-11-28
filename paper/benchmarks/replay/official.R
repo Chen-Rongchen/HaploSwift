@@ -1,4 +1,4 @@
-# 清洁 R 会话直接执行官方推断，使用与固定臂相同的细胞顺序和交付范围。
+# Run upstream inference in a fresh R session with the same cell order and output scope.
 a <- commandArgs(TRUE)
 expected <- read.delim(a[1], stringsAsFactors = FALSE)
 profile <- file.path(a[5], "profile")

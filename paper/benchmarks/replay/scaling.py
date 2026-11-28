@@ -1,4 +1,4 @@
-"""从已验收的 Melanoma 运行提取实际工作量与阶段计时。"""
+"""Extract workloads and stage timings from accepted Melanoma runs."""
 import json
 import re
 import subprocess
@@ -19,7 +19,7 @@ def stages(dest, peak):
     latest=lambda prefix:[(i,s) for i,t,s in rows if t<=peak and s.startswith(prefix)]
     prev=latest(("Iteration ","Running HMMs","Evaluating CNV per cell","All cells succeeded","Building phylogeny",
                  "Using UPGMA tree as seed","Using NJ tree as seed","Testing for multi-allelic","Expanding allelic states","opt_move","Found "))
-    last_round,last_marker=prev[-1] if prev else (0,"初始化")
+    last_round,last_marker=prev[-1] if prev else (0,"Initialization")
     result=[]
     for i in (1,2):
         rr=[(t,s) for j,t,s in rows if j==i]
@@ -45,7 +45,7 @@ def execute_scaling(args, formal_schedule):
     subsets = scale / "inputs"
     scale.mkdir(exist_ok=True)
     schedule = read(RECORDS / "scaling_schedule.tsv")
-    # 保持与正式 10K 输入相同的条码顺序，较小规模取其前缀。
+    # Take prefixes of the barcode order from the formal Melanoma 10K input.
     full = args.frozen_inputs["Melanoma_10K"]["cells"].parent
     rscript("subsets.R", full, subsets)
     args.frozen_inputs.update(frozen_inputs(subsets, "scaling_inputs.tsv"))
@@ -69,7 +69,7 @@ def summarize_scaling(arm_schedule, output):
         dest = arm_path(folder, item)
         endpoint = dest / "endpoint.json"
         if endpoint.is_file():
-            # 原规模队列登记 endpoint.json，早于逐臂输出哈希清单。
+            # The original scaling queue recorded endpoint.json before the per-arm file manifests.
             m = json.loads(endpoint.read_text())
             require(m["two_rounds_complete"], f"Incomplete archive endpoint for {dest.name}")
             m = accept(dest, item, m)

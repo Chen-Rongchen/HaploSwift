@@ -1,8 +1,8 @@
-# 从完整归档生成图源。所有输入通过检查后才替换输出目录。
+# Build figure sources from the complete archive and replace outputs after validating the inputs.
 suppressPackageStartupMessages(library(data.table))
 setDTthreads(1)
 
-# 官方克隆编号和细胞标识确定 Fig. 4B 热图的行顺序。
+# Use original clone IDs and cell identifiers to order the rows in Fig. 4B.
 heat_clone_index <- function(official, fixed) {
   co <- fread(official,select=c("cell","clone_opt"))
   cf <- fread(fixed,select=c("cell","clone_opt"))
@@ -132,7 +132,7 @@ prepare <- function(archive, reliability, destination) {
     r <- run[sample==sample_id & method==arm & pair==1]
     file.path(formal,"runs",sprintf("%02d_%s_%s",r$sequence,sample_id,arm),"numbat")
   }
-  # 前一对冻结输入足以描述推断一致性；技术重复不增加生物学分母。
+  # Compare inference outputs from the first frozen pair per dataset.
   segs <- list(); calls <- list(); clones <- list()
   for (s in unique(run$sample)) {
     p <- file.path(formal,"pairs",paste0(s,"_1"))
@@ -146,7 +146,7 @@ prepare <- function(archive, reliability, destination) {
   }
   save_tab("segments",rbindlist(segs)); save_tab("classes",rbindlist(calls)); save_tab("clones",rbindlist(clones))
   save_tab("figs2_clone_overlap",clone_overlap_source(rbindlist(clones)))
-  # 以总拷贝数三类表示图谱；同一细胞区段出现矛盾候选时标为不可判定。
+  # Plot three total copy-number states. Mark conflicting calls for a cell–interval as indeterminate.
   states <- c(amp="Gain",bamp="Gain",del="Loss",bdel="Loss",neu="Baseline",loh="Baseline")
   heat <- function(method) {
     x <- fread(file.path(get_run("SNU601",method),"joint_post_2.tsv"),
@@ -167,7 +167,7 @@ prepare <- function(archive, reliability, destination) {
 
   save_tab("scaling_arms", arms)
   save_tab("scaling_stages", stages)
-  # 上游阶段计时来自独立实验，使用随源码提供的记录。
+  # Read upstream timings from the separate measurements distributed with the source.
   file.copy("paper/benchmarks/records/upstream_performance.tsv", out) |> stopifnot()
 
   backup <- tempfile(".figure-source-backup-", tmpdir=dirname(destination))

@@ -1,4 +1,4 @@
-"""在独立 cgroup 中运行既定命令，记录进程树 PSS 和作业计费。"""
+"""Run the command in an isolated cgroup and record process-tree PSS and cgroup memory."""
 import csv
 import json
 import os

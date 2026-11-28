@@ -1,4 +1,4 @@
-# Fig. S3c 的面积比例集合图。绘图元件来自 architecture.R。
+# Draw the area-proportional set diagram for Fig. S3c using elements from architecture.R.
 overlap_area <- function(d, r, s) {
   a <- (d^2+r^2-s^2)/(2*d*r)
   b <- (d^2+s^2-r^2)/(2*d*s)
@@ -17,7 +17,7 @@ event_overlap <- function(pl,center_x,center_y) {
   txt(overlap_center,center_y-2.3,fmt_count(pl$intersect),10,"#0F1A1F",align="center")
   txt(4,center_y+10.8,"Numbat only",8,muted)
   txt(4,center_y+7,fmt_count(pl$official_only),9.4)
-  # 引线终点采用圆在同一高度的横截面，落在相应的特有区域。
+  # Place each leader at the circle cross-section that falls within the corresponding exclusive region.
   left_tip <- x+mean(c(-sqrt(r^2-4^2),d-sqrt(s^2-4^2)))
   line_at(4,center_y+4.6,22.6,center_y+4.6,off)
   line_at(22.6,center_y+4.6,left_tip,center_y+4,off)

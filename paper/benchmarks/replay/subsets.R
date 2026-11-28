@@ -1,4 +1,4 @@
-# 沿用已冻结的随机排列。只裁剪细胞，保持基因集合、条码顺序和等位记录顺序。
+# Use the frozen permutation and subset cells while retaining gene, barcode and allele-record order.
 suppressPackageStartupMessages(library(Matrix))
 args <- commandArgs(TRUE)
 mother <- args[1]; out <- args[2]
