@@ -1,6 +1,6 @@
-# ATC2 快速上手
+# ATC2 quick start
 
-ATC2 是一个 173 细胞的 CNV 阳性示例。从项目根目录执行以下命令。环境为 Linux x86-64，需要 [Pixi](https://pixi.sh/) 和系统工具 `bash`、`curl`、`tar`、`unzip`、`patch` 和 `sha256sum`。
+ATC2 is a 173-cell example with detectable copy-number alterations. Run the following commands from the repository root on Linux x86-64 with [Pixi and the required system tools](installation.md).
 
 ```bash
 pixi install
@@ -8,7 +8,7 @@ pixi run smoke
 pixi run example-atc2
 ```
 
-完整任务执行以下步骤。需要单独检查某一步时，可以运行对应命令。
+The complete task runs the following steps. Run an individual command to inspect a particular stage.
 
 ```bash
 bash examples/ATC2/fetch.sh
@@ -18,20 +18,20 @@ pixi run haploswift run --config examples/ATC2/infer.yaml
 pixi run verify-atc2
 ```
 
-`fetch.sh` 从发布方获取 Numbat 的 ATC2 表达矩阵和分相等位计数及 Eagle 2.4.1 的 hg38 遗传图谱，并核对 SHA-256。各资源随脚本从原发行渠道获取。安装脚本从上游获取 scistreer 1.2.0 和 CCPhylo 0.9.2，构建本地优化后端并登记数值内核。推断启动时核对实际加载的函数及二进制签名。
+`fetch.sh` downloads Numbat's ATC2 expression matrix and phased allele counts and Eagle 2.4.1's hg38 genetic map from their original sources, then checks their SHA-256 hashes. The installer retrieves scistreer 1.2.0 and CCPhylo 0.9.2, builds the local optimized backend and records its numerical kernels. Inference checks the loaded functions and binary signatures at startup.
 
-`prepare.R` 在 `data/ATC2_example/` 生成两个 RDS 及输入条码清单。遗传距离沿用 hg38 图谱左端点赋值，图谱覆盖外保留缺失。配置固定随机种子 1、两个线程与 `optimized` 引擎。以已有输出重新绘图时只需再次执行 `figures.sh` 和 `verify.R`。重新推断请使用空输出目录。
+`prepare.R` creates two RDS files and a barcode list in `data/ATC2_example/`. It assigns genetic positions from the left endpoints of the hg38 map and leaves positions outside the map missing. The example uses seed 1, two threads and the `optimized` engine. To redraw completed results, run `figures.sh` and `verify.R`. Use an empty output directory for a fresh inference run.
 
-| 文件（相对于 `results/ATC2_example/`） | 内容 |
+| File relative to `results/ATC2_example/` | Contents |
 | --- | --- |
-| `package/cnv/segments.tsv.gz` | 共识 CNV 区段 |
-| `package/cnv/cell_segment_final.tsv.gz` | 逐细胞最终状态 |
-| `package/cnv/clone_assignments.tsv.gz` | 细胞分类和克隆归属 |
-| `package/cnv/cell_phylogeny.rds` | 交付的演化树 |
-| `numbat/treeML_2.rds` | 第二轮完整细胞树 |
-| `package/figures/` | 共识区段、克隆图谱和 CNV 全景图，各有 PDF 与 PNG |
-| `package/run/manifest.json` | 运行状态与产物校验值 |
+| `package/cnv/segments.tsv.gz` | Consensus CNV intervals |
+| `package/cnv/cell_segment_final.tsv.gz` | Final cell–interval states |
+| `package/cnv/clone_assignments.tsv.gz` | Cell classifications and clone assignments |
+| `package/cnv/cell_phylogeny.rds` | Delivered cell phylogeny |
+| `numbat/treeML_2.rds` | Complete round 2 cell tree |
+| `package/figures/` | Consensus intervals, clone profiles and CNV landscape in PDF and PNG |
+| `package/run/manifest.json` | Run status and artifact checksums |
 
-全新 Pixi 环境的验收生成 31 个共识区段和 3,979 条最终逐细胞区段状态，两轮均恢复了冻结参照的分类及克隆成员关系。`verify.R` 检查标签置换不变的克隆分区、两轮细胞树的 173 个叶标签、chr1:826206–248916897 缺失与图件签名。示例以可读的科学结果和完整交付为验收标准。
+The example produced 31 consensus intervals and 3,979 final cell–interval states in a clean Pixi environment. Cell classifications and clone memberships matched the frozen reference in both rounds. `verify.R` checks clone partitions independently of label numbering, all 173 tree tips in both rounds, the loss at chr1:826206–248916897 and the figure checksums.
 
-[英文图文教程](quickstart.md)提供 ATC2 的真实共识区段预览、判读和资源测量。
+See the [ATC2 tutorial](quickstart.md) for the consensus plot, its interpretation and resource measurements.

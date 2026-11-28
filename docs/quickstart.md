@@ -1,6 +1,6 @@
 # ATC2 tutorial
 
-ATC2 is a 173-cell, CNV-positive example shipped by Numbat. HaploSwift uses the published expression and phased allele counts and prepares the inputs using the hg38 genetic map. [Installation and system tools](installation.md) · [中文步骤](atc2_quick_start.md)
+ATC2 is a 173-cell, CNV-positive example shipped by Numbat. HaploSwift uses the published expression and phased allele counts and prepares the inputs using the hg38 genetic map. [Installation and system tools](installation.md) · [Step-by-step ATC2 commands](atc2_quick_start.md)
 
 ```bash
 pixi install

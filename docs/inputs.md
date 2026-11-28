@@ -10,7 +10,7 @@ Use an explicit `input.mode` in the YAML configuration. Run the examples from th
 
 ## Counts and cell identifiers
 
-The expression RDS contains a genes × cells R matrix or sparse Matrix object with raw expression counts. Use gene symbols as row names and cell barcodes as column names. The cell list is a plain-text file with one unique barcode per line and no header. In BAM mode, those barcodes must also match the BAM's `CB` tags exactly, including any `-1` suffix. The BAM needs `UB` tags and a BAI or CSI alongside it. [BAM configuration](../configs/examples/bam.yaml) · [Converting Cell Ranger matrix files](fastq_workflow.md#从-bam-继续)
+The expression RDS contains a genes × cells R matrix or sparse Matrix object with raw expression counts. Use gene symbols as row names and cell barcodes as column names. The cell list is a plain-text file with one unique barcode per line and no header. In BAM mode, those barcodes must also match the BAM's `CB` tags exactly, including any `-1` suffix. The BAM needs `UB` tags and a BAI or CSI alongside it. [BAM configuration](../configs/examples/bam.yaml) · [Converting Cell Ranger matrix files](fastq_workflow.md#start-from-bam)
 
 ## Allele counts and reference
 
