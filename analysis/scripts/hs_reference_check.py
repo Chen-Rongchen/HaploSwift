@@ -120,7 +120,7 @@ def _sample_indexed(bcftools, vcf, name):
 
 
 def _sample_unindexed(bcftools, vcf, names):
-    # 对没有索引的 VCF 只扫描一次，每条染色体只保留前 100 个位点。
+    # Scan an unindexed VCF once and retain up to 100 sites per chromosome.
     rows = {name: [] for name in names}
     command = [bcftools, "query", "-f", QUERY_FORMAT, vcf]
     with subprocess.Popen(command, stdout=subprocess.PIPE, text=True) as sample:

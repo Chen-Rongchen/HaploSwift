@@ -67,7 +67,7 @@ def load_manifest(package):
 
 
 def write_manifest(package, manifest):
-    # 两份清单记录相同内容，先写 QC 副本，再更新运行清单。
+    # Write the QC copy before updating the run manifest. Both record the same content.
     content = json.dumps(manifest, indent=2) + "\n"
     for rel in MANIFEST_FILES:
         path = package / rel
@@ -94,7 +94,7 @@ def check_required(package, manifest, *, figures=None):
     if figures is None:
         figures = mode == "full"
     required = set(REQUIRED_DATA) | set(manifest.get("required_data", []))
-    # 旧清单只登记导出时缺少的扩展文件。
+    # The legacy manifest lists only the supplemental files missing from export.
     required.update(manifest.get("missing_required") or [])
     if figures:
         required.update(REQUIRED_FIGURES)
@@ -141,7 +141,7 @@ def figure_provenance(package, manifest, numbat_dir, plot_params):
             "segs_consensus", "clone_post", "joint_post",
         )]
         names.extend([f"tree_final_{completed_round}.rds", "bulk_clones_final.tsv.gz"])
-        # Numbat$new() 会加载这些附加的同轮产物。旧交付清单只记录上述五项。
+        # Numbat$new() loads these additional files from the same round. Legacy manifests list only the five above.
         if "delivery_mode" in manifest:
             names.extend(f"{stem}_{completed_round}.tsv" for stem in (
                 "exp_post", "allele_post", "geno",

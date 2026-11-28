@@ -43,7 +43,7 @@ def signature(stage, config):
         payload["bam_inputs"] = config["bam_inputs"]
     if stage == "convert" and "expression_input" in config:
         payload["expression_input"] = config["expression_input"]
-    # v0.1.1 的原始拟合签名没有此键，沿用旧签名可恢复历史交付。
+    # The original v0.1.1 fit signature predates this key. Retain it for historical resumption.
     if stage == "infer" and config.get("pln_fit", "reference") != "reference":
         payload["pln_fit"] = config["pln_fit"]
     if stage == "infer" and config.get("engine") == "fixed_v02":

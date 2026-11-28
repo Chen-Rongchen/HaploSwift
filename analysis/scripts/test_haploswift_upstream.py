@@ -26,7 +26,7 @@ class PublicUpstreamTest(unittest.TestCase):
         cls.binaries["cellsnp"] = cls.binaries.pop("cellsnp-lite")
         cls.binaries["rscript"] = cls.binaries.pop("Rscript")
 
-        # 22 条短参考序列及每条 20 个位点，验证裸染色体名与 Eagle 面板的前缀。
+        # Use 22 short references and 20 sites per chromosome to test prefix handling.
         cls.bam = cls.root / "reads and tags.bam"
         sam = cls.root / "fixture.sam"
         header = ["@HD\tVN:1.6\tSO:coordinate"]
@@ -119,7 +119,7 @@ class PublicUpstreamTest(unittest.TestCase):
         rows = self.command("bcftools", "query", "-f", "%CHROM\n", target).stdout.splitlines()
         self.assertEqual(set(rows), {"chr1"})
 
-        # 用微型相位表隔离验证公共 BAM 路径的 counts + allele 转换。
+        # Use a small phased table to isolate counts and allele conversion in BAM mode.
         out = Path(pipeline.outdir)
         allele = out / f"{pipeline.label}_allele_counts.tsv.gz"
         with gzip.open(allele, "wt") as handle:
@@ -145,7 +145,7 @@ class PublicUpstreamTest(unittest.TestCase):
         read_index = star["cmd"].index("--readFilesIn")
         self.assertEqual(star["cmd"][read_index + 1:read_index + 3], [r2, r1])
 
-        # 模拟 STARsolo 已完成，实际运行索引和共享 pileup。
+        # Simulate completed STARsolo output and run index creation and shared pileup.
         bam = Path(star["outputs"][0])
         barcodes = bam.parent / "Solo.out" / "Gene" / "filtered" / "barcodes.tsv"
         barcodes.parent.mkdir(parents=True)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 从作者或官方发行渠道取回输入，原文件不随示例重新分发。
+# Download original inputs from their publishers.
 set -euo pipefail
 d=data/ATC2_example
 mkdir -p "$d"

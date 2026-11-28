@@ -1,4 +1,4 @@
-# 从 numbat 作者发布的两个对象重建推断输入。遗传距离采用 hg38 图谱左端点赋值。
+# Rebuild inputs from two Numbat objects and assign genetic positions from left endpoints of the hg38 map.
 suppressPackageStartupMessages({library(data.table); library(Matrix)})
 setDTthreads(1)
 d <- "data/ATC2_example"

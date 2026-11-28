@@ -166,8 +166,8 @@ class Pipeline:
         if result.get("status") != "SUCCESS":
             return None
 
-        # v0.2.8 签署成功时明确要求第 2 轮文件。仅从这种既有检查点
-        # 恢复旧状态，当前运行不得借助文件名推断成功或完成轮次。
+        # Signed v0.2.8 successes explicitly required round 2 outputs. Recover legacy state
+        # from those checkpoints. Current runs use their recorded status and completed round.
         if legacy and "completed_round" not in result:
             from haploswift_checkpoint import marker_path
 

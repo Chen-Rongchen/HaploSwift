@@ -1,4 +1,4 @@
-// hahmmr 1.0.0 的 poilog.cpp，一元积分部分。来源和许可见 仓库根目录的 LICENSE。
+// Univariate integrals from hahmmr 1.0.0 poilog.cpp. See the repository LICENSE.
 #pragma once
 #include <Rcpp.h>
 #include <R_ext/Applic.h>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在当前固定引擎的 Pixi 环境中安装已验收的补丁与 DNJ 程序。
+# Install the validated patches and DNJ executable in the active Pixi environment.
 set -euo pipefail
 archive=$(realpath "$1")
 binary=$(realpath "$2")

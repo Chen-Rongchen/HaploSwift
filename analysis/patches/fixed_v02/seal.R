@@ -1,4 +1,4 @@
-# 安装时冻结本机编译产物；推断入口只读取签名。
+# Record the locally built binaries at installation for verification during inference.
 root <- normalizePath(commandArgs(TRUE)[1])
 patches <- file.path(root, "analysis/patches")
 fixed_lib <- file.path(R.home(), "haploswift-fixed")

@@ -17,4 +17,4 @@ check_benchmark_outcome(success, handoff, counts)
 counts$reference_input_attempts <- 1L
 stopifnot(inherits(try(check_benchmark_outcome(success, handoff, counts), silent = TRUE), "try-error"),
           inherits(try(check_benchmark_outcome(inference_status("Success", 1L)), silent = TRUE), "try-error"))
-cat("Numbat 终止状态与独立 Benchmark 验收均通过检查\n")
+cat("Numbat termination and benchmark validation tests passed\n")

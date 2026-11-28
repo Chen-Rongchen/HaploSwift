@@ -19,7 +19,7 @@ if (nzchar(expression_rds)) {
     cells <- readLines(bam_cells)
     if (!length(cells) || any(!nzchar(cells)) || anyDuplicated(cells) ||
         anyDuplicated(colnames(m)) || !all(cells %in% colnames(m))) {
-      stop("BAM 条码清单须为无表头的唯一条码，且全部匹配表达矩阵列名")
+      stop("The BAM cell list must have unique, headerless barcodes matching the expression matrix column names")
     }
     m <- m[, cells, drop = FALSE]
   }

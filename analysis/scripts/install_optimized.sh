@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在已安装的 Pixi 环境中获取并构建优化后端。
+# Fetch and build the optimized backend in the installed Pixi environment.
 set -euo pipefail
 d=data/haploswift_backend
 mkdir -p "$d"

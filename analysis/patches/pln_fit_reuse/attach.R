@@ -1,4 +1,4 @@
-# 保留旧版对空输入、全零及不能用于复用的值的处理。
+# Preserve the original handling of empty, all-zero and other inputs ineligible for reuse.
 make_pln_reuse <- function(kernel, original = hahmmr::fit_lnpois_cpp, audit_dir = NULL) {
   force(kernel)
   force(original)
@@ -11,7 +11,7 @@ make_pln_reuse <- function(kernel, original = hahmmr::fit_lnpois_cpp, audit_dir 
   }
   function(Y_obs, lambda_ref, d) {
     if (length(lambda_ref) < length(Y_obs))
-      stop("参考表达长度小于计数长度") # 原生积分按计数长度索引两个向量。
+      stop("The reference expression vector is shorter than the count vector") # Native quadrature indexes both by count.
     if (length(d) == 1L && is.finite(d) && (d != trunc(d) || abs(d) > .Machine$integer.max))
       stop("Depth must be an integer within the R integer range")
     eligible <- length(Y_obs) > 0L && length(Y_obs) == length(lambda_ref) &&
@@ -25,7 +25,7 @@ make_pln_reuse <- function(kernel, original = hahmmr::fit_lnpois_cpp, audit_dir 
     result <- tryCatch(kernel(Y_obs, lambda_ref, d), error = identity)
     if (inherits(result, "error")) {
       record("reference_error")
-      message("[pln_fit] 复用拟合失败，改用原始拟合：", conditionMessage(result))
+      message("[pln_fit] Reuse fit failed. Falling back to the original fit: ", conditionMessage(result))
       return(original(Y_obs, lambda_ref, d))
     }
     total <- as.double(length(Y_obs)) * result$evaluations
@@ -43,12 +43,12 @@ build_pln_reuse <- function(root) {
     sys.source(file.path(cache, "load.R"), envir = env)
     return(env$fit_pln_reuse)
   }
-  # 与验收内核相同的编译器，只对这一次可选内核编译生效。
+  # Use the validated compiler for this optional kernel build.
   compiler <- system2("pixi", c("run", "--locked", "--manifest-path",
     shQuote(file.path(dir, "toolchain/pixi.toml")), "sh", "-c",
     shQuote("command -v x86_64-conda-linux-gnu-c++")), stdout = TRUE)
   if (!is.null(attr(compiler, "status")) || length(compiler) != 1L || !file.exists(compiler))
-    stop("无法取得已锁定的 PLN 复用编译器")
+    stop("Could not find the locked compiler for the PLN reuse backend")
   makevars <- tempfile()
   old <- Sys.getenv("R_MAKEVARS_USER", unset = NA_character_)
   on.exit({
@@ -63,7 +63,7 @@ build_pln_reuse <- function(root) {
 
 attach_pln_reuse <- function(root, audit_dir = NULL) {
   kernel <- build_pln_reuse(root)
-  # 只替换表达似然函数的拟合依赖。其它 hahmmr 调用保留各自的环境。
+  # Replace only the expression likelihood's fit dependency. Other hahmmr calls keep their environments.
   ns <- asNamespace("numbat")
   likelihood <- get("get_exp_likelihoods", ns)
   scope <- new.env(parent = environment(likelihood))

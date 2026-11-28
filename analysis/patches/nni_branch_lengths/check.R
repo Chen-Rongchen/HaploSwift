@@ -1,4 +1,4 @@
-# 在新启动的 R 会话中检验调用方实际载入的实现。测试数据随 scistreer 分发。
+# Verify the loaded implementation in a fresh R session using the bundled scistreer data.
 library(scistreer)
 stopifnot(packageVersion("scistreer") == "1.2.0")
 fit <- get("perform_nni", environment(numbat::run_numbat))

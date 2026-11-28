@@ -1,4 +1,4 @@
-# 在锁定环境中运行；可额外传入冻结的逐细胞拟合输入 RDS。
+# Run in the locked environment, optionally with frozen per-cell fit inputs as an RDS.
 source("analysis/patches/pln_fit_reuse/attach.R")
 attach_pln_reuse(getwd())
 fit <- environment(numbat:::get_exp_likelihoods)$fit_lnpois_cpp
@@ -16,7 +16,7 @@ observe <- function(f, x) {
   list(value = value, warnings = warnings)
 }
 
-# 验证这些已观测异常输入的返回值、警告、错误均沿用旧实现。
+# Check that previously observed edge cases retain their original return values, warnings and errors.
 invalid <- list(list(c(0L, 0L), c(.1, .1), 10L),
                 list(c(1L, NA_integer_), c(.1, .2), 10L),
                 list(c(1L, 0L), c(.1, Inf), 10L), list(integer(), numeric(), 0L))
@@ -25,7 +25,7 @@ audit <- tempfile("pln_fit_")
 dir.create(audit)
 failing <- make_pln_reuse(function(...) {
   calls <<- calls + 1L
-  stop("故障注入")
+  stop("Injected failure")
 }, audit_dir = audit)
 for (x in invalid) stopifnot(identical(observe(failing, x), observe(original, x)))
 stopifnot(calls == 0L)
@@ -33,7 +33,7 @@ stopifnot(identical(observe(failing, ordinary), observe(original, ordinary)), ca
 stopifnot(identical(observe(fit, ordinary), observe(original, ordinary)))
 stopifnot(inherits(try(fit(1:2, .1, 10L), silent = TRUE), "try-error"))
 
-# 五个输入含三个不同的逐位键，第三个键只差一个浮点单位。
+# Five inputs give three bitwise keys, with the third differing by one floating-point unit.
 native <- environment(fit)$kernel
 for (d in c(1.5, .Machine$integer.max + 1)) {
   stopifnot(grepl("Depth must be", observe(fit, list(1:2, c(.1, .2), d))$value$error),
@@ -55,6 +55,6 @@ args <- commandArgs(TRUE)
 if (length(args)) {
   inputs <- readRDS(args[1])
   for (x in inputs) stopifnot(identical(fit(x$y, x$rate, x$depth), original(x$y, x$rate, x$depth)))
-  cat("冻结拟合逐值通过", length(inputs), "\n")
+  cat("Frozen fits matched entry by entry", length(inputs), "\n")
 }
-cat("输入路由、注入故障、逐位键及重复目标求值检查通过\n")
+cat("Input routing, fault injection, bitwise keys and repeated objective evaluation tests passed\n")

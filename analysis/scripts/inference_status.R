@@ -1,4 +1,4 @@
-# Numbat 1.5.2 的正常返回值。仅承认两条明确的无 CNV 路径。
+# Recognize the two explicit no-CNV returns from Numbat 1.5.2.
 inference_status <- function(result, completed_round = 0L) {
   reasons <- c(
     "No CNV remains after filtering by LLR in pseudobulks. Consider reducing min_LLR." = "llr",

@@ -39,7 +39,7 @@ public:
                 double p = hs_pln::poilog(counts[i], x[0] + log(1.0 * depth * rates[i]), std::pow(x[1], 2));
                 log_prob[i] = log(p == 0 ? 1e-15 : p);
             }
-            // 当前目标点首先填入每个键的积分，随后按基因原顺序累加。
+            // At each objective evaluation, fill one integral per key, then sum in gene order.
             likelihood += log_prob[first[i]];
         }
         return -likelihood;

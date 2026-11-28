@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# 修改自 Numbat 的 pileup_and_phase.R，许可及版权见仓库根目录 LICENSE。
+# Adapted from Numbat's pileup_and_phase.R. See the repository LICENSE.
 
 library(optparse)
 

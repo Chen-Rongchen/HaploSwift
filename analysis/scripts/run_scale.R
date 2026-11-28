@@ -45,7 +45,7 @@ if (identical(args$backend, "c1")) {
   stop("The HMM backend must be e1 or c1")
 }
 
-# 同一输出目录切换回原始拟合时，清除上一轮汇总，逐 PID 的历史记录仍在。
+# Clear a stale summary when switching to the original fit in the same output directory. Keep per-process records.
 fit_summary <- file.path(args$profdir, "pln_fit_summary.tsv")
 if (file.exists(fit_summary)) unlink(fit_summary)
 if (identical(args$pln_fit, "reuse")) {
@@ -89,8 +89,8 @@ if (exists("get_exp_post", ns, inherits = FALSE)) {
   post_wrap <- function(...) {
     write_stage("get_exp_post_enter")
     ans <- orig_post(...)
-    # Numbat 1.5.2 每轮直接调用 get_exp_post。只有 run_numbat 正常返回
-    # Success 后，才把实际执行的最后一轮登记为完成。
+    # Numbat 1.5.2 calls get_exp_post in each round. Record the last observed round
+    # as completed when run_numbat returns Success.
     round_evaluated <<- get("i", envir = parent.frame(), inherits = FALSE)
     write_stage("get_exp_post_end", if (!is.null(ans)) as.character(NROW(ans)) else "NULL")
     ans

@@ -1,4 +1,4 @@
-# 以真实 R 入口和替身二进制检查引号、并行输出和失败传播。
+# Exercise R entry points with stub executables to check quoting, parallel output and failures.
 patched <- normalizePath("analysis/patches/p4_eagle/pileup_and_phase_eagle.R")
 phase <- normalizePath("analysis/scripts/p4_eagle_phasing.R")
 root <- tempfile("eagle audit '")
@@ -82,4 +82,4 @@ for (failing in c(FALSE, TRUE)) {
 }
 Sys.setenv(PATH = old_path)
 unlink(root, recursive = TRUE)
-cat("Eagle2 串行、并行及多样本 pileup 的路径与失败传播检查通过\n")
+cat("Eagle2 serial, parallel and multi-sample pileup checks passed\n")

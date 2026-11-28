@@ -1,4 +1,4 @@
-# 固定引擎先绑定独立安装的枝长修正版，再允许加载 Numbat。
+# Load the separately installed branch-length patch before loading Numbat.
 root <- normalizePath(Sys.getenv("HAPLOSWIFT_ROOT"))
 fixed_dir <- file.path(root, "analysis/patches/fixed_v02")
 fixed_lib <- file.path(R.home(), "haploswift-fixed")
@@ -26,7 +26,7 @@ scope$get_exp_sc <- function(segs_consensus, count_mat, gtf, segs_loh = NULL) {
 sparse_post <- compiler::cmpfun(sparse_exp_post(ns$get_exp_post, scope))
 assignInNamespace("get_exp_post", sparse_post, ns = "numbat")
 
-# 仅替换种子树的 NJ 调用，保留原有定根、评分和双候选选择逻辑。
+# Replace the seed-tree NJ call while retaining rooting, scoring and candidate selection.
 fixed_nj <- function(D) {
   path <- tempfile(fileext = ".phy")
   nwk <- tempfile(fileext = ".nwk")
@@ -47,7 +47,7 @@ fixed_nj <- function(D) {
   begin <- Sys.time()
   job <- parallel::mcparallel(write_distance(), mc.set.seed = FALSE, silent = TRUE)
   result <- parallel::mccollect(job)
-  if (length(result) != 1L || !identical(result[[1L]], TRUE)) stop("距离导出子进程失败")
+  if (length(result) != 1L || !identical(result[[1L]], TRUE)) stop("The distance export subprocess failed")
   ready <- Sys.time()
   status <- system2(ccphylo, c("tree", "-m", "dnj", "-f", "2", "-t", args$ncores,
                               "-x", "9", "-i", shQuote(path), "-o", shQuote(nwk)))
