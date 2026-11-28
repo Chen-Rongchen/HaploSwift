@@ -33,7 +33,7 @@ OMP_NUM_THREADS = "16"
 OPENBLAS_NUM_THREADS = "16"
 MKL_NUM_THREADS = "16"
 NUMEXPR_NUM_THREADS = "16"
-# 禁用个人 R 启动文件，使运行使用项目环境。
+# Disable user R startup files to use the project environment.
 R_PROFILE_USER = "/dev/null"
 R_ENVIRON_USER = "/dev/null"
 
@@ -42,25 +42,25 @@ haploswift = "python analysis/scripts/haploswift.py"
 
 [tasks.smoke]
 cmd = "python analysis/scripts/haploswift.py run --help && python analysis/scripts/haploswift.py infer --help"
-description = "检查 run 和 infer 的命令行入口"
+description = "Check the run and infer CLI entries"
 
 [tasks.test]
 cmd = "python -m unittest discover -s analysis/scripts -p 'test_*.py'"
-description = "运行输入配置、检查点、交付表和内存采样单元测试"
+description = "Test input configuration, checkpoints, output tables and memory sampling"
 
 [tasks.test-native]
 cmd = "Rscript --vanilla analysis/scripts/test_pln_fit_reuse.R && Rscript --vanilla analysis/scripts/test_allele_likelihood.R && Rscript --vanilla analysis/scripts/test_inference_status.R && Rscript --vanilla analysis/scripts/test_eagle_commands.R"
-description = "验证数值内核、推断终止状态及 Eagle2 入口"
+description = "Test native kernels, inference status and the Eagle2 workflow"
 
 [tasks.example-atc2]
 cmd = "bash examples/ATC2/run.sh"
-description = "获取 ATC2 输入、安装固定后端、完成推断、出图和科学验收"
+description = "Fetch ATC2 inputs, build the backend, run inference and verify the results"
 
 [tasks.verify-atc2]
 cmd = "Rscript --vanilla examples/ATC2/verify.R"
-description = "用冻结参照核对已有 ATC2 推断和图件"
+description = "Check existing ATC2 results against the frozen reference"
 
 [tasks.plot-paper]
 cmd = "Rscript --vanilla draw.R"
 cwd = "paper/figures"
-description = "从当前版本随附的源 TSV 重绘论文图件"
+description = "Redraw the paper figures from the bundled source tables"

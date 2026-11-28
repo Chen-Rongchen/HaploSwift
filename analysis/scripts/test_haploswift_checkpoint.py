@@ -17,7 +17,7 @@ class CheckpointTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_config(dict(public, pln_fit="unknown"))
         legacy = {key: value for key, value in default.items() if key != "pln_fit"}
-        # 来自 v0.1.1 c5a276f 的同一配置签名。
+        # Configuration signature from v0.1.1 commit c5a276f.
         self.assertEqual(signature("infer", legacy), "404d7a3a7cbb841126de013552112fcf306e143669bbfc3ce2be0d8bcec1515d")
         self.assertEqual(signature("infer", default), signature("infer", legacy))
         self.assertNotEqual(signature("infer", default), signature("infer", selected))

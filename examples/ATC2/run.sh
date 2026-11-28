@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在仓库根目录通过 pixi run example-atc2 执行。
+# Run pixi run example-atc2 from the repository root.
 set -euo pipefail
 bash examples/ATC2/fetch.sh
 bash analysis/scripts/install_optimized.sh

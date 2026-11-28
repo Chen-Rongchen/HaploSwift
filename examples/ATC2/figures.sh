@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 利用完成的 RDS 推断重建发布表和图，路径从项目根目录解析。
+# Rebuild tables and figures from the completed RDS result. Resolve paths from the repository root.
 set -euo pipefail
 out=results/ATC2_example
 n=$out/numbat

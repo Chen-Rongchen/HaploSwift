@@ -194,7 +194,7 @@ def export_public(args):
             cell = row["cell"]
             chrom = row.get("CHROM", "")
             state = row.get("cnv_state", "")
-            # 多等位状态可以共享坐标，邻近区段也可能重叠。两种长度均按物理区间计。
+            # Multiallelic and adjacent segments can overlap. Measure both lengths by physical interval union.
             span = (chrom, int(row["seg_start"]), int(row["seg_end"]))
             evaluated_intervals.setdefault(cell, set()).add(span)
             if state in {"amp", "bamp", "del", "bdel"}:

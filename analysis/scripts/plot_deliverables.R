@@ -2,8 +2,8 @@
 # Default three deliverable figures, built from a finished HaploSwift result
 # directory. The sample name comes from metadata/manifest.json.
 #   consensus_segments : 41 physical consensus intervals (never the 42 export rows)
-#   clone_profiles     : bulk_clones_final 和已完成轮次的 clone_post
-#   cnv_landscape      : 已完成轮次的 joint_post 与 tree_final，排除 NOT_EVALUATED 细胞
+#   clone_profiles     : bulk_clones_final and clone_post from the completed round
+#   cnv_landscape      : joint_post and tree_final from the completed round, excluding NOT_EVALUATED cells
 # Candidate vs final state tables are both produced by haploswift_export.py;
 # the landscape uses the final hard call, not the candidate rows.
 suppressPackageStartupMessages({
@@ -43,7 +43,7 @@ read_manifest <- function(public_dir) {
 
 manifest <- read_manifest(public_dir)
 sample_id <- manifest$sample_id
-# 历史结果包没有轮次字段，其交付契约固定读取第二轮。
+# Historical result packages use round 2 and predate the completed-round field.
 completed_round <- manifest$inference$completed_round
 if (is.null(completed_round)) completed_round <- 2L
 if (!completed_round %in% 1:2) stop("manifest has no valid completed inference round")
@@ -63,7 +63,7 @@ save_both <- function(plot, name, width, height) {
 }
 
 ## ---------- shared: evaluated cell set ----------
-# 图件与导出元数据使用相同的可评价细胞集合。
+# Use the evaluated cell set recorded in the export metadata.
 meta <- fread(file.path(public_dir, "metadata", "cell_metadata.tsv.gz"))
 evaluated_cells <- meta[inference_status == "SUCCESS", cell_barcode]
 cat(sprintf("public evaluated cells: %d of %d\n", length(evaluated_cells), nrow(meta)))
@@ -137,7 +137,7 @@ profiles_native <- plot_bulks(
 save_both(profiles_native, "clone_profiles", 16, 9)
 
 ## ---------- 3. cnv_landscape ----------
-# 热图也使用导出所记录的最终轮次和可评价细胞。
+# The heatmap uses the final round and evaluated cells recorded by export.
 nb <- Numbat$new(out_dir = numbat_dir, i = completed_round)
 nb$joint_post <- nb$joint_post[cell %in% evaluated_cells]
 nb$clone_post <- nb$clone_post[cell %in% evaluated_cells]
@@ -157,7 +157,7 @@ ggsave(file.path(outdir, "cnv_landscape.png"), p, width = 15, height = 9, dpi = 
 # Topology-only variant was attempted (branch_length=FALSE, root_edge=FALSE) but
 # renders unusable: the heatmap collapses to a sliver and the canvas is mostly
 # blank. Not delivered. The branch-length view stays the single landscape output
-# 拓扑来自交付轮次的 tree_final 文件。
+# Read the topology from tree_final for the delivered round.
 
 cat(sprintf("physical_intervals=%d clones=%d evaluated_cells=%d\n",
             nrow(segs), length(present), length(evaluated_cells)))

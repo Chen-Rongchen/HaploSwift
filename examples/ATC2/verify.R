@@ -1,4 +1,4 @@
-# 两轮均检查条码、分类、与克隆编号无关的成员关系及完整细胞树。
+# Check barcodes, classifications, clone partitions and complete trees from both rounds.
 suppressPackageStartupMessages({library(data.table); library(digest); library(jsonlite)})
 root <- "results/ATC2_example"
 n <- file.path(root,"numbat")
@@ -30,4 +30,4 @@ if (!is.null(m$inference)) {
 }
 ff <- m$artifacts$files[startsWith(m$artifacts$files$path,"figures/"),]
 stopifnot(nrow(ff)==6, all(vapply(file.path(root,"package",ff$path),digest,"",file=TRUE,algo="sha256")==ff$sha256))
-cat("通过：173 个细胞，两轮分类与克隆分区、细胞树叶集合、chr1 缺失、完整 manifest 和六个登记图件。\n")
+cat("Verified 173 cells, both rounds of classifications and clone partitions, tree tips, chr1 loss, the manifest and six figures.\n")
