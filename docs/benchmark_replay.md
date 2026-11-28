@@ -23,7 +23,7 @@ In the frozen HaploSwift checkout, run `pixi install` and then `pixi run bash an
 
 ## Replay the frozen schedule
 
-Place the nine frozen files in `inputs/frozen_inputs` with the relative paths in [inputs.tsv](../paper/benchmarks/records/inputs.tsv). The public download link for the frozen inputs is pending.
+Download the four files from the [Zenodo benchmark record](https://doi.org/10.5281/zenodo.24619448). Run `sha256sum -c BENCHMARK_ARCHIVE_SHA256SUMS` in the download directory. Extract `HaploSwift_benchmark_frozen_inputs.tar.gz` under `inputs/` to place the nine frozen files in `inputs/frozen_inputs` with the relative paths in [inputs.tsv](../paper/benchmarks/records/inputs.tsv).
 
 ```bash
 pixi run python paper/benchmarks/replay/benchmark.py run \
