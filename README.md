@@ -1,6 +1,6 @@
 # HaploSwift
 
-[Changelog](CHANGELOG.md)
+[Changelog](CHANGELOG.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 HaploSwift is a Numbat-based engine for haplotype-aware copy-number inference from single-cell RNA-seq. It delivers CNV profiles, cell classifications, clone assignments and cell trees. In paired benchmarks on three datasets, HaploSwift reduced inference wall time and peak process-tree memory. [Benchmark results and scope](docs/benchmark.md)
 

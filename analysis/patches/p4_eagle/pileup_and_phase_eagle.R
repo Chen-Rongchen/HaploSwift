@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Adapted from Numbat's pileup_and_phase.R. See the repository LICENSE.
+# Adapted from Numbat's pileup_and_phase.R. See LICENSE and THIRD_PARTY_NOTICES.md.
 
 library(optparse)
 

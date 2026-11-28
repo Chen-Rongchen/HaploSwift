@@ -1,11 +1,9 @@
 # Changelog
 
-## Unreleased
-
-- Use English for public documentation and user-facing messages.
-
 ## 0.2.9 (2026-11-28)
 
+- Use English for public documentation and user-facing messages.
+- List dependency and component licenses in THIRD_PARTY_NOTICES.md.
 - Compute CNV burden from physical interval unions by cell and chromosome. Write the cell-segment state table once.
 - Verify data-only and full deliveries. Exclude self-referential manifest hashes and preserve artifact provenance.
 - Deliver inference outputs according to the recorded status and completed round. Log supported numerical fallbacks while retaining the strict benchmark contract in benchmark mode.

@@ -1,4 +1,4 @@
-// Univariate integrals from hahmmr 1.0.0 poilog.cpp. See the repository LICENSE.
+// Univariate integrals from hahmmr 1.0.0 poilog.cpp. See LICENSE and THIRD_PARTY_NOTICES.md.
 #pragma once
 #include <Rcpp.h>
 #include <R_ext/Applic.h>

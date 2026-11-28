@@ -7,3 +7,5 @@ The public CLI records the completed inference round and reports legal likelihoo
 The formal benchmark compared official Numbat 1.5.2 with the inference engine at `036d995d3f15606b04eaa3ceda416c9795c4a6a7`. The same source tree is available at `2dc78fa` for replay. It includes five TNBC1 pairs, three SNU601 pairs and three Melanoma 10K pairs. The distribution includes the per-arm records, schedules and input checksums, along with plotting code, source tables, and an executable replay procedure from archived inputs.
 
 The release assets contain the paper figure archive, an ATC2 result preview and their SHA-256 checksums. The source tree contains the two Pixi lock files and example acquisition scripts. The release workflow verifies both locks, runs the Python and native regressions, completes the ATC2 scientific check and redraws the paper figures before creating the draft.
+
+The release includes English documentation and diagnostics. Component licenses and attributions are listed in THIRD_PARTY_NOTICES.md.
