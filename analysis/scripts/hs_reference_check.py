@@ -37,6 +37,8 @@ def check_reference_consistency(cfg):
         if key not in PRIMARY:
             continue
         hit = bam_by.get(key)
+        if length is None:
+            return f"reference check: SNP contig {chrom} has no length in {vcf}"
         if hit is None or hit[1] != length:
             bad.append(f"{chrom}:{length} vs BAM {hit}")
         elif cfg.get("input_mode") == "bam" and key in AUTOSOMES and hit[0] != chrom:
@@ -65,7 +67,8 @@ def check_reference_consistency(cfg):
             panel_sq = _contig_lengths(bcf, src)
             if panel_name not in panel_sq:
                 return f"reference check: Eagle panel {src} lacks contig {panel_name}"
-            if panel_sq[panel_name] != vcf_sq[name]:
+            # The distributed 1000G Eagle BCF declares its contig without a length.
+            if panel_sq[panel_name] is not None and panel_sq[panel_name] != vcf_sq[name]:
                 return f"reference check: {name} length {vcf_sq[name]} != panel {panel_sq[panel_name]}"
             rows = _sample_indexed(bcf, vcf, name) if indexed else unindexed_sites[name]
             if len(rows) < 20:
@@ -105,8 +108,7 @@ def _contig_lengths(bcftools, path):
             continue
         body = line.split("<", 1)[1].rstrip(">")
         fields = dict(item.split("=", 1) for item in body.split(",") if "=" in item)
-        if "length" in fields:
-            out[fields["ID"]] = int(fields["length"])
+        out[fields["ID"]] = int(fields["length"]) if "length" in fields else None
     return out
 
 

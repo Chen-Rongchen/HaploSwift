@@ -95,6 +95,31 @@ class PublicUpstreamTest(unittest.TestCase):
         self.assertIn("20/20 sampled 1 sites are absent", check_reference_consistency(
             cfg | {"snp_vcf": str(wrong)}))
 
+    def test_eagle_panel_with_optional_contig_length(self):
+        panel = self.root / "optional length panel"
+        panel.mkdir()
+        for original in self.panel.iterdir():
+            if not original.name.startswith("chr1."):
+                (panel / original.name).symlink_to(original)
+        source = panel / "chr1.vcf"
+        target = panel / "chr1.genotypes.bcf"
+        cfg = dict(self.binaries, bam=str(self.bam), snp_vcf=str(self.indexed_vcf),
+                   paneldir=str(panel))
+        for declaration, error in (("ID=chr1", None), ("ID=chr1,length=9999", "!= panel 9999"),
+                                   ("ID=other,length=10000", "lacks contig chr1")):
+            self.write_vcf(source, ["chr1"])
+            text = source.read_text().replace("ID=chr1,length=10000", declaration)
+            if declaration.startswith("ID=other"):
+                text = text.replace("\nchr1\t", "\nother\t")
+            source.write_text(text)
+            self.command("bcftools", "view", "-Ob", "-o", target, source)
+            self.command("bcftools", "index", "-f", target)
+            result = check_reference_consistency(cfg)
+            if error is None:
+                self.assertIsNone(result)
+            else:
+                self.assertIn(error, result)
+
     def test_bam_counts_route_runs_pileup_with_custom_commands(self):
         public = self.public_config("bam")
         expression = self.root / "provided counts.rds"

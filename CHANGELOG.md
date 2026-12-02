@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.11 (unreleased, 2026-12-03)
+
+- Accept the GRCh38 Eagle panel's length-free chromosome declarations. Pileup still requires matching BAM and SNP VCF lengths and matching sampled positions and alleles on every autosome.
+
 ## 0.2.10 (unreleased, 2026-12-02)
 
 - Configure STARsolo for paired Chromium 3′ v3 and v3.1 FASTQs with a 12-base UMI and a user-supplied chemistry-specific whitelist.
