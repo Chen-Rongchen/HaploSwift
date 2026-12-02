@@ -22,6 +22,31 @@ class PublicConfigTest(unittest.TestCase):
                 self.assertEqual(cfg["engine"], "fixed_v02")
                 self.assertEqual(cfg["pln_fit"], "reuse")
 
+    def test_fastq_chemistry_read_layout(self):
+        public = self.example("snu601.yaml")
+        for chemistry, umi, whitelist in (
+            ("10x_3pv2", 10, "737K-august-2016.txt"),
+            ("10x_3pv3", 12, "3M-february-2018.txt"),
+            ("10x_3pv3.1", 12, "3M-february-2018.txt"),
+        ):
+            with self.subTest(chemistry=chemistry):
+                public["input"]["chemistry"] = chemistry
+                public["barcodes"]["whitelist"] = whitelist
+                cfg = compile_config(public)
+                with tempfile.TemporaryDirectory() as tmp:
+                    cfg["outdir"] = tmp
+                    with patch("haploswift_pipeline.resolve_star", return_value="STAR"):
+                        command = Pipeline(cfg).spec("starsolo")[0]["cmd"]
+                for flag, expected in (("--soloCBstart", "1"), ("--soloCBlen", "16"),
+                                       ("--soloUMIstart", "17"), ("--soloUMIlen", str(umi)),
+                                       ("--soloCBwhitelist", whitelist)):
+                    self.assertEqual(command[command.index(flag) + 1], expected)
+                reads = command.index("--readFilesIn")
+                self.assertEqual(command[reads + 1:reads + 3], [cfg["fastq_r2"], cfg["fastq_r1"]])
+        public["input"]["chemistry"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "FASTQ input"):
+            compile_config(public)
+
     def test_existing_engine_choices_still_compile(self):
         public = self.example("infer.yaml")
         del public["engine"]

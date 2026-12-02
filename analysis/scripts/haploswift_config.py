@@ -53,8 +53,10 @@ def compile_config(public):
     mode = inputs.get("mode", "fastq")
     if mode not in {"fastq", "bam", "infer"}:
         raise ValueError(f"unsupported input mode: {mode}")
-    if mode == "fastq" and inputs.get("chemistry") != "10x_3pv2":
-        raise ValueError("FASTQ input requires 10x_3pv2 chemistry")
+    umi_lengths = {"10x_3pv2": 10, "10x_3pv3": 12, "10x_3pv3.1": 12}
+    chemistry = inputs.get("chemistry")
+    if mode == "fastq" and chemistry not in umi_lengths:
+        raise ValueError(f"FASTQ input requires one of: {', '.join(umi_lengths)}")
     engine = public.get("engine", "standard")
     if engine == "optimized":
         engine = "fixed_v02"
@@ -87,7 +89,7 @@ def compile_config(public):
         "star_tmpdir": os.path.join(scratch_dir, "starsolo") if scratch_dir else "",
         "solo_cb_len": 16,
         "solo_umi_start": 17,
-        "solo_umi_len": 10,
+        "solo_umi_len": umi_lengths[chemistry] if mode == "fastq" else 10,
         "star_index": reference.get("star_index", ""),
         "snp_vcf": reference.get("snp_vcf", ""),
         "paneldir": reference.get("eagle_panel", ""),

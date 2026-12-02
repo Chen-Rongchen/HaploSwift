@@ -38,6 +38,8 @@ pixi run bcftools index -t "$ref/sites.vcf.gz"
 
 The [example configuration](../configs/examples/snu601.yaml) uses 10x Chromium 3′ v2 paired-end reads from [ENA SRR10805153](https://www.ebi.ac.uk/ena/browser/view/SRR10805153) (GSM4238687). Put `SRR10805153_1.fastq.gz` and `SRR10805153_2.fastq.gz` in `data/SNU601/`. Together they take about 40 GB. Put the 10x v2 whitelist `737K-august-2016.txt` in `data/reference/`. Allow extra disk space for the BAM, temporary sorting files and intermediate tables.
 
+The v0.2.9 release supports the v2 FASTQ layout. On this development branch, for paired 10x Chromium 3′ v3 or v3.1 Gene Expression libraries, set `input.chemistry` to `10x_3pv3` or `10x_3pv3.1` and provide the matching `3M-february-2018.txt` whitelist. Read 1 carries the 16-base cell barcode followed by the 12-base UMI (10 bases for v2). Read 2 carries the transcript sequence.
+
 Build the STAR index with the FASTA and GTF from the previous section.
 
 ```bash

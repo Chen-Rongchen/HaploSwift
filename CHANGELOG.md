@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.10 (unreleased, 2026-12-02)
+
+- Configure STARsolo for paired Chromium 3′ v3 and v3.1 FASTQs with a 12-base UMI and a user-supplied chemistry-specific whitelist.
+
 ## 0.2.9 (2026-11-28)
 
 - Use English for public documentation and user-facing messages.

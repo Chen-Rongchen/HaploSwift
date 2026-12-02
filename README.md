@@ -4,7 +4,7 @@
 
 HaploSwift is a Numbat-based engine for haplotype-aware copy-number inference from single-cell RNA-seq. It delivers CNV profiles, cell classifications, clone assignments and cell trees. In paired benchmarks on three datasets, HaploSwift reduced inference wall time and peak process-tree memory. [Benchmark results and scope](docs/benchmark.md)
 
-HaploSwift runs on Linux x86-64. Start with expression and phased allele counts, a coordinate-sorted indexed BAM with matching expression counts, or paired 10x Chromium 3′ v2 FASTQs.
+HaploSwift runs on Linux x86-64. Start with expression and phased allele counts, a coordinate-sorted indexed BAM with matching expression counts, or paired 10x Chromium 3′ v2, v3 or v3.1 FASTQs.
 
 ## Quick start
 
@@ -26,7 +26,7 @@ The example downloads the inputs, builds the optimized backend, completes two in
 | --- | --- | --- |
 | Expression RDS, phased allele RDS and cell barcodes | `haploswift infer` | [Prepared inputs](configs/examples/infer.yaml) |
 | Indexed BAM, expression RDS and matching barcodes | `haploswift run` | [BAM input](configs/examples/bam.yaml) |
-| Paired 10x 3′ v2 FASTQs | `haploswift run` | [FASTQ input](configs/examples/snu601.yaml) |
+| Paired 10x 3′ v2/v3/v3.1 FASTQs | `haploswift run` | [FASTQ input](configs/examples/snu601.yaml) |
 
 Use `pixi run haploswift` to invoke the CLI. The examples explicitly select `engine: optimized`. [Installation](docs/installation.md) · [Input formats](docs/inputs.md) · [Commands](docs/commands.md) · [Output files](docs/outputs.md) · [Troubleshooting](docs/troubleshooting.md)
 

@@ -6,7 +6,7 @@ Use an explicit `input.mode` in the YAML configuration. Run the examples from th
 | --- | --- | --- |
 | `infer` | Gene-by-cell count RDS, phased allele-count RDS, and cell list | CNV inference |
 | `bam` | Coordinate-sorted indexed BAM, gene-by-cell count RDS, cell list and GRCh38 references | cellsnp-lite pileup |
-| `fastq` | Paired 10x Chromium 3′ v2 reads, barcode whitelist and GRCh38 references with a STAR index | STARsolo |
+| `fastq` | Paired 10x Chromium 3′ v2, v3 or v3.1 reads, barcode whitelist and GRCh38 references with a STAR index | STARsolo |
 
 ## Counts and cell identifiers
 
