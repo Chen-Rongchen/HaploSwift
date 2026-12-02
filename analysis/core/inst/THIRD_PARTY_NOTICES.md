@@ -1,0 +1,32 @@
+# Third-party notices
+
+HaploSwift orchestrates and builds on third-party software installed via Pixi:
+
+- Numbat (MIT) - https://github.com/kharchenkolab/numbat
+- hahmmr 1.0.0 (MIT) - https://github.com/kharchenkolab/hahmmr
+- CCPhylo 0.9.2 (Apache-2.0) - https://bitbucket.org/genomicepidemiology/ccphylo
+- scistreer 1.2.0 (GPL-3) - https://cran.r-project.org/package=scistreer
+- STAR / STARsolo (MIT) - https://github.com/alexdobin/STAR
+- cellsnp-lite (MIT) - https://github.com/single-cell-genetics/cellsnp-lite
+- Eagle2 (GPL-3.0) - https://github.com/poruloh/Eagle
+- samtools / bcftools / htslib (MIT/Expat) - https://www.htslib.org
+
+Eagle2 is GPL-3.0. HaploSwift invokes it as a separate executable and does not
+link against or redistribute its source. Distributors who bundle Eagle2 must
+comply with GPL-3.0 for that component.
+
+The standalone R package in analysis/core derives its inference code, reference
+data and R documentation from Numbat 1.5.2. It retains the original package
+metadata and MIT copyright notice in analysis/core/inst/upstream.
+
+Helper code adapted from Numbat retains its MIT license. This includes the
+SNP pileup and phasing workflow in analysis/patches/p4_eagle/pileup_and_phase_eagle.R.
+The univariate Poisson–lognormal quadrature in analysis/patches/pln_fit_reuse/poilog.hpp
+comes from hahmmr 1.0.0 and retains its MIT license.
+The patch in analysis/patches/nni_branch_lengths/scistreer-1.2.0.patch
+modifies scistreer 1.2.0. The patch and patched scistreer are covered by GPL-3.
+See COPYING and provenance.tsv in the patch directory for the license text and
+the upstream source identifier.
+
+Copyright (c) 2022 Teng Gao
+Copyright (c) 2023 hahmmr authors

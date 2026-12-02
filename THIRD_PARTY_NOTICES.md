@@ -15,6 +15,10 @@ Eagle2 is GPL-3.0. HaploSwift invokes it as a separate executable and does not
 link against or redistribute its source. Distributors who bundle Eagle2 must
 comply with GPL-3.0 for that component.
 
+The standalone R package in analysis/core derives its inference code, reference
+data and R documentation from Numbat 1.5.2. It retains the original package
+metadata and MIT copyright notice in analysis/core/inst/upstream.
+
 Helper code adapted from Numbat retains its MIT license. This includes the
 SNP pileup and phasing workflow in analysis/patches/p4_eagle/pileup_and_phase_eagle.R.
 The univariate Poisson–lognormal quadrature in analysis/patches/pln_fit_reuse/poilog.hpp

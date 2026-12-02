@@ -21,4 +21,4 @@ if ! Rscript --vanilla -e 'quit(status=as.integer(!requireNamespace("GenomeInfoD
   fetch "$annotation" 51a33c432e65261ef81a7c2039b17cbdf7a0b417376fdb7ada4d618566f7074e "https://bioconductor.org/packages/3.20/data/annotation/src/contrib/$annotation"
   R CMD INSTALL "$d/$annotation"
 fi
-bash analysis/patches/fixed_v02/install.sh "$d/scistreer_1.2.0.tar.gz" "$d/ccphylo"
+bash analysis/patches/fixed_v02/install.sh "$d/scistreer_1.2.0.tar.gz" "$d/ccphylo" "$@"

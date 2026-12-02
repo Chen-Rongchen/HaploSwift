@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12 (unreleased, 2026-12-03)
+
+- Add an independently installable R package for inference from prepared counts and phased alleles. Its Pixi environment pins R 4.4.3 and the development toolchain for the PLN fit. [Build and run the standalone core](docs/standalone_core.md).
+
 ## 0.2.11 (unreleased, 2026-12-03)
 
 - Accept the GRCh38 Eagle panel's length-free chromosome declarations. Pileup still requires matching BAM and SNP VCF lengths and matching sampled positions and alleles on every autosome.

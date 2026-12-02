@@ -22,4 +22,15 @@ root=$(cd "$(dirname "$0")/../../.." && pwd)
 if ! Rscript --vanilla -e 'quit(status = as.integer(!requireNamespace("GenomeInfoDbData", quietly = TRUE)))'; then
   PREFIX="$prefix" bash "$prefix/bin/.bioconductor-genomeinfodbdata-post-link.sh"
 fi
-Rscript --vanilla "$root/analysis/patches/fixed_v02/seal.R" "$root"
+if [[ ${3:-} == --standalone-core ]]; then
+  export R_LIBS_USER="$lib"
+  HS_PLN_CXX="$(pixi run --locked --manifest-path "$root/analysis/patches/pln_fit_reuse/toolchain/pixi.toml" sh -c 'command -v x86_64-conda-linux-gnu-c++')"
+  export HS_PLN_CXX
+  # Build a copy so concurrent installations never share compiler intermediates.
+  mkdir "$tmp/haploswiftCore"
+  cp -R "$root/analysis/core"/{DESCRIPTION,NAMESPACE,LICENSE,R,data,src,inst,man} "$tmp/haploswiftCore/"
+  R CMD INSTALL --library="$lib" "$tmp/haploswiftCore"
+  Rscript --vanilla -e 'library(haploswiftCore); stopifnot(!requireNamespace("numbat", quietly=TRUE))'
+else
+  Rscript --vanilla "$root/analysis/patches/fixed_v02/seal.R" "$root"
+fi
