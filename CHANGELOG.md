@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.17 (unreleased, 2026-12-04)
+
+- Expose `haploswiftCore::run_haploswift()` as the standalone R entry point in core 0.0.5. Existing replay scripts may continue to call the same function through its `run_numbat()` alias.
+
 ## 0.2.16 (unreleased, 2026-12-04)
 
 - Add explicit STARsolo layouts for singleplex GEM-X 3′ v4 and for 5′ v2 and GEM-X 5′ v3 Gene Expression in R2-only and paired-cDNA modes. Resume detects changes in transcript strand or mate clipping. See the [FASTQ workflow](docs/fastq_workflow.md) for validation scope.

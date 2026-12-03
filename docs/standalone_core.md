@@ -1,6 +1,6 @@
 # Standalone inference core
 
-The development package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands continue to use the backend selected in their configuration. The independent entry point is `haploswiftCore::run_numbat()`. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
+The development package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands continue to use the backend selected in their configuration. The independent entry point is `haploswiftCore::run_haploswift()`. The earlier development entry point `run_numbat()` remains an alias for existing replay drivers. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
 
 From the repository root on Linux x86-64, install the standalone environment and package:
 
@@ -15,7 +15,7 @@ The installer builds the GPL-3 scistreer dependency with the NNI branch-length p
 counts <- readRDS("counts.rds")
 alleles <- as.data.frame(readRDS("alleles.rds"))
 set.seed(1)
-haploswiftCore::run_numbat(
+haploswiftCore::run_haploswift(
     count_mat = counts,
     lambdas_ref = haploswiftCore::ref_hca,
     df_allele = alleles,
@@ -30,4 +30,4 @@ haploswiftCore::run_numbat(
 
 The optional `ncores_exp` and `ncores_hmm` arguments set the worker counts for per-cell expression posteriors and grouped HMMs (including retests), respectively. Both default to `ncores`. For example, use `ncores = 16, ncores_exp = 8, ncores_hmm = 2` to limit these two stages independently. The run log records both settings.
 
-Cell identifiers in both inputs must refer to the same cells. The function writes consensus intervals, posterior tables and trees for each completed round. For the bundled help on parameters and outputs, run `help("run_numbat", package = "haploswiftCore")`. The upstream source archive is `numbat_1.5.2.tar.gz`, SHA-256 `be989544a6ab808d4395fdc251d47a688d8e1a6bde48422b6aa4d60f6c09d748`. The package retains the upstream authors and license in `inst/upstream`. Component licenses and notices are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md).
+Cell identifiers in both inputs must refer to the same cells. The function writes consensus intervals, posterior tables and trees for each completed round. For the bundled help on parameters and outputs, run `help("run_haploswift", package = "haploswiftCore")`. The upstream source archive is `numbat_1.5.2.tar.gz`, SHA-256 `be989544a6ab808d4395fdc251d47a688d8e1a6bde48422b6aa4d60f6c09d748`. The package retains the upstream authors and license in `inst/upstream`. Component licenses and notices are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md).

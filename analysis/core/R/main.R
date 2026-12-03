@@ -18,7 +18,7 @@
 #' @importFrom hahmmr logSumExp dpoilog dbbinom l_bbinom fit_lnpois_cpp likelihood_allele forward_back_allele run_joint_hmm_s15 run_allele_hmm_s5
 #' @import tibble
 #' @importFrom utils combn
-#' @useDynLib numbat, .registration=TRUE
+#' @useDynLib haploswiftCore, .registration=TRUE
 NULL
 
 #' Run workflow to decompose tumor subclones
@@ -65,9 +65,9 @@ NULL
 #' @param exclude_neu logical Whether to exclude neutral segments from CNV retesting (internal use only)
 #' @param plot logical Whether to plot results
 #' @param verbose logical Verbosity
-#' @return a status code
+#' @return A character string indicating completion or the reason inference stopped early.
 #' @export
-run_numbat = function(
+run_haploswift = function(
         count_mat, lambdas_ref, df_allele, gtf = NULL, genome = 'hg38', 
         out_dir = tempdir(), max_iter = 2, max_nni = 100, t = 1e-5, gamma = 20, min_LLR = 5,
         alpha = 1e-4, eps = 1e-5, max_entropy = 0.5, init_k = 3, min_cells = 50, tau = 0.3, nu = 1,
@@ -672,6 +672,10 @@ run_numbat = function(
 
     return('Success')
 }
+
+#' @rdname run_haploswift
+#' @export
+run_numbat = run_haploswift
 
 segs_equal = function(segs_1, segs_2) {
     
