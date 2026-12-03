@@ -1,6 +1,6 @@
 # Standalone inference core
 
-The development package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
+The development package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands continue to use the backend selected in their configuration. The independent entry point is `haploswiftCore::run_numbat()`. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
 
 From the repository root on Linux x86-64, install the standalone environment and package:
 
@@ -9,7 +9,7 @@ pixi run --locked --manifest-path analysis/core/pixi.toml install-core
 pixi run --locked --manifest-path analysis/core/pixi.toml R
 ```
 
-The installer builds the patched scistreer dependency, installs CCPhylo and compiles the likelihood kernels. The PLN fit uses the same GCC 13.4 toolchain as the benchmark. Run the R session in this environment to load the matching dependencies.
+The installer builds the GPL-3 scistreer dependency with the NNI branch-length patch, builds the packed distance reader with CCPhylo 0.9.2, and compiles the likelihood kernels. The core passes the lower triangle of the full distance matrix to the external tree builder as native doubles. Set `HS_CORE_CCPHYLO` to a standard CCPhylo executable to select the text interface. The PLN fit uses the same GCC 13.4 toolchain as the benchmark. Run the R session in this environment to load the matching dependencies.
 
 ```r
 counts <- readRDS("counts.rds")

@@ -15,6 +15,8 @@ Eagle2 is GPL-3.0. HaploSwift invokes it as a separate executable and does not
 link against or redistribute its source. Distributors who bundle Eagle2 must
 comply with GPL-3.0 for that component.
 
+The standalone installer links its packed distance reader with the CCPhylo 0.9.2 archive and installs the upstream Apache-2.0 license notice alongside the executable under share/licenses/ccphylo-packed.
+
 The standalone R package in analysis/core derives its inference code, reference
 data and R documentation from Numbat 1.5.2. It retains the original package
 metadata and MIT copyright notice in analysis/core/inst/upstream.

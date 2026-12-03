@@ -64,7 +64,7 @@ NUMEXPR_NUM_THREADS = "16"
 R_PROFILE_USER = "/dev/null"
 R_ENVIRON_USER = "/dev/null"
 R_LIBS_USER = "$PIXI_PROJECT_ROOT/.pixi/envs/default/lib/R/haploswift-fixed"
-HS_CORE_CCPHYLO = "$PIXI_PROJECT_ROOT/.pixi/envs/default/libexec/haploswift/ccphylo"
+HS_CORE_CCPHYLO_PACKED = "$PIXI_PROJECT_ROOT/.pixi/envs/default/libexec/haploswift/ccphylo-packed"
 
 [tasks.install-core]
 cmd = "bash analysis/scripts/install_optimized.sh --standalone-core"

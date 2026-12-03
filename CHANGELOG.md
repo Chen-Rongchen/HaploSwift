@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.13 (unreleased, 2026-12-03)
+
+- Use a packed double-precision distance file for the standalone inference core. The installer builds the reader with the pinned CCPhylo 0.9.2 source and retains the upstream DNJ implementation.
+
 ## 0.2.12 (unreleased, 2026-12-03)
 
 - Add an independently installable R package for inference from prepared counts and phased alleles. Its Pixi environment pins R 4.4.3 and the development toolchain for the PLN fit. [Build and run the standalone core](docs/standalone_core.md).

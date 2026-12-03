@@ -1,0 +1,12 @@
+# Exercise both installed interfaces with non-sorted tip labels and tied distances.
+stopifnot(!requireNamespace("numbat", quietly = TRUE))
+packed <- Sys.getenv("HS_CORE_CCPHYLO_PACKED")
+stopifnot(file.exists(packed))
+Sys.unsetenv("HS_CORE_CCPHYLO")
+points <- cbind(c(0, 0, 0.25, 1, 1), c(0, 1, 0, 1, 0))
+rownames(points) <- c("cell-e", "cell-b", "cell-c", "cell-a", "outgroup")
+d <- dist(points)
+binary_tree <- haploswiftCore:::core_nj(d, 1L)
+Sys.setenv(HS_CORE_CCPHYLO = file.path(dirname(packed), "ccphylo"))
+text_tree <- haploswiftCore:::core_nj(d, 1L)
+stopifnot(identical(binary_tree, text_tree), identical(binary_tree$tip.label, rownames(points)))

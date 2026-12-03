@@ -18,7 +18,12 @@ select_sparse_cell <- function(annotation, count_mat, cell) {
   }
 
 core_nj <- function(D, ncores) {
-  ccphylo <- Sys.getenv("HS_CORE_CCPHYLO", unset = Sys.which("ccphylo"))
+  packed <- Sys.getenv("HS_CORE_CCPHYLO_PACKED")
+  text <- Sys.getenv("HS_CORE_CCPHYLO")
+  ccphylo <- text
+  if (!nzchar(ccphylo)) {
+    ccphylo <- if (nzchar(packed)) file.path(dirname(packed), "ccphylo") else Sys.which("ccphylo")
+  }
   path <- tempfile(fileext = ".phy")
   nwk <- tempfile(fileext = ".nwk")
   on.exit(unlink(c(path, nwk)))
@@ -35,11 +40,24 @@ core_nj <- function(D, ncores) {
     }
     TRUE
   }
-  job <- parallel::mcparallel(write_distance(), mc.set.seed = FALSE, silent = TRUE)
-  result <- parallel::mccollect(job)
-  if (length(result) != 1L || !identical(result[[1L]], TRUE)) stop("The distance export subprocess failed")
+  input <- path
+  env <- character()
+  if (nzchar(packed) && !nzchar(text) && n >= 3L) {
+    con <- file(path, "wb")
+    tryCatch({
+      writeBin(as.integer(n), con)
+      writeBin(as.double(D), con)
+    }, finally = close(con))
+    ccphylo <- packed
+    input <- "/dev/null"
+    env <- paste0("HS_PACKED_DIST=", shQuote(path))
+  } else {
+    job <- parallel::mcparallel(write_distance(), mc.set.seed = FALSE, silent = TRUE)
+    result <- parallel::mccollect(job)
+    if (length(result) != 1L || !identical(result[[1L]], TRUE)) stop("The distance export subprocess failed")
+  }
   status <- system2(ccphylo, c("tree", "-m", "dnj", "-f", "2", "-t", ncores,
-                              "-x", "9", "-i", shQuote(path), "-o", shQuote(nwk)))
+                              "-x", "9", "-i", shQuote(input), "-o", shQuote(nwk)), env = env)
   stopifnot(status == 0L)
   tr <- ape::read.tree(nwk)
   idx <- as.integer(sub("^t", "", tr$tip.label))

@@ -23,6 +23,15 @@ if ! Rscript --vanilla -e 'quit(status = as.integer(!requireNamespace("GenomeInf
   PREFIX="$prefix" bash "$prefix/bin/.bioconductor-genomeinfodbdata-post-link.sh"
 fi
 if [[ ${3:-} == --standalone-core ]]; then
+  src="$tmp/ccphylo"
+  mkdir "$src"
+  tar -xzf "$(dirname "$binary")/ccphylo-0.9.2.tar.gz" -C "$src" --strip-components=1
+  compiler=${CC:-x86_64-conda-linux-gnu-cc}
+  CPATH="$prefix/include${CPATH:+:$CPATH}" make -C "$src" -j2 CC="$compiler" libccphylo.a
+  "$compiler" -O3 -std=c99 -I"$src" -I"$prefix/include" -L"$prefix/lib" -Wl,--wrap=loadPhy -o "$tmp/ccphylo-packed" \
+    "$src/main.c" "$root/analysis/core/packed_reader.c" "$src/libccphylo.a" -lm -lpthread -lz
+  install -m 755 "$tmp/ccphylo-packed" "$prefix/libexec/haploswift/ccphylo-packed"
+  install -Dm644 "$src/LICENSE.txt" "$prefix/share/licenses/ccphylo-packed/LICENSE.txt"
   export R_LIBS_USER="$lib"
   HS_PLN_CXX="$(pixi run --locked --manifest-path "$root/analysis/patches/pln_fit_reuse/toolchain/pixi.toml" sh -c 'command -v x86_64-conda-linux-gnu-c++')"
   export HS_PLN_CXX
@@ -30,7 +39,7 @@ if [[ ${3:-} == --standalone-core ]]; then
   mkdir "$tmp/haploswiftCore"
   cp -R "$root/analysis/core"/{DESCRIPTION,NAMESPACE,LICENSE,R,data,src,inst,man} "$tmp/haploswiftCore/"
   R CMD INSTALL --library="$lib" "$tmp/haploswiftCore"
-  Rscript --vanilla -e 'library(haploswiftCore); stopifnot(!requireNamespace("numbat", quietly=TRUE))'
+  Rscript --vanilla "$root/analysis/core/check_packed_nj.R"
 else
   Rscript --vanilla "$root/analysis/patches/fixed_v02/seal.R" "$root"
 fi
