@@ -56,16 +56,17 @@ For 5′ libraries with short R1, select the R2-only mode. STARsolo receives R2 
 
 The full 3′ v3 PBMC run (66,601,887 read pairs) and the 3′ v3.1 Hodgkin run both reached the workflow’s `NO_CNV` endpoint. Of the 1,222 filtered barcodes published for the 3′ v3 PBMC sample, 1,221 were among the 1,230 recovered by STARsolo. [10x 3′ v3 PBMC dataset](https://www.10xgenomics.com/datasets/1-k-pbm-cs-from-a-healthy-donor-v-3-chemistry-3-standard-3-0-0)
 
-Four additional layouts were tested through phased allele counts on prefixes of public human GEX libraries. Each exported cell–site record matched the corresponding pileup depths and Eagle2 genotype. These tests cover upstream input preparation.
+The table reports phased allele counts from public human GEX libraries. The 5′ v2 R2-only test used both complete gene-expression lanes and reached `NO_CNV` with 971 expression barcodes. The other rows cover FASTQ prefixes through phased counts. Each exported cell–site record matched its pileup depths and Eagle2 genotype.
 
 | Layout | Public library | Read pairs tested | Phased cell–site records |
 | --- | --- | ---: | ---: |
 | 3′ v4 R2 | [SRR33305134](https://www.ncbi.nlm.nih.gov/sra/SRR33305134) | 1,000,000 | 6,304 |
-| 5′ v2 R2-only | [10x PBMC, GEX lane L002](https://www.10xgenomics.com/datasets/human-pbmc-from-a-healthy-donor-1-k-cells-v-2-2-standard-4-0-0) | 1,000,000 | 8,687 |
+| 5′ v2 R2-only | [10x PBMC, both GEX lanes](https://www.10xgenomics.com/datasets/human-pbmc-from-a-healthy-donor-1-k-cells-v-2-2-standard-4-0-0) | 79,556,908 | 190,433 |
 | 5′ v2 paired-end | [SRR24302860](https://www.ncbi.nlm.nih.gov/sra/SRR24302860) | 100,000 | 3,734 |
 | 5′ v3 R2-only | [SRR34078795](https://www.ncbi.nlm.nih.gov/sra/SRR34078795) | 1,000,000 | 5,745 |
+| 5′ v3 paired-end | [SRR34278621, PC9](https://www.ebi.ac.uk/ena/browser/view/SRR34278621) | 1,000,000 | 17,479 |
 
-In the 5′ v2 paired-end sample, both mates covered the same SNP in 1,824 molecule–site observations. An independent BAM recount agreed with the REF and ALT UMI counts at all 1,810 affected cell–site combinations. GEM-X 5′ v3 paired-end has passed the controlled overlapping-mate test. Validation on a real GEM-X 5′ v3 GEX library with transcript sequence in R1 is pending.
+In the 5′ v2 paired-end sample, both mates covered the same SNP in 1,824 molecule–site observations. An independent BAM recount agreed with the REF and ALT UMI counts at all 1,810 affected cell–site combinations. In the GEM-X 5′ v3 PC9 library, both reads were 150 bases long. The paired-end test found 38,535 overlapping molecule–site observations across 6,256 SNPs. The independent recount matched AD and DP at all 38,067 affected cell–site combinations with assigned UMIs. Full-library inference for this layout remains open. [PC9 library preparation](https://doi.org/10.1126/science.adz9353)
 
 Build the STAR index with the FASTA and GTF from the previous section.
 
