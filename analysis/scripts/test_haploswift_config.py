@@ -1,8 +1,10 @@
+import gzip
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from haploswift_checkpoint import signature
 from haploswift_config import compile_config, parse_simple_yaml
 from haploswift_pipeline import ROOT, STAGES, Pipeline
 
@@ -24,10 +26,15 @@ class PublicConfigTest(unittest.TestCase):
 
     def test_fastq_chemistry_read_layout(self):
         public = self.example("snu601.yaml")
-        for chemistry, umi, whitelist in (
-            ("10x_3pv2", 10, "737K-august-2016.txt"),
-            ("10x_3pv3", 12, "3M-february-2018.txt"),
-            ("10x_3pv3.1", 12, "3M-february-2018.txt"),
+        for chemistry, umi, whitelist, strand, clip in (
+            ("10x_3pv2", 10, "737K-august-2016.txt", "Forward", 0),
+            ("10x_3pv3", 12, "3M-february-2018.txt", "Forward", 0),
+            ("10x_3pv3.1", 12, "3M-february-2018.txt", "Forward", 0),
+            ("10x_3pv4", 12, "3M-3pgex-may-2023.txt", "Forward", 0),
+            ("10x_5pv2_r2", 10, "737K-august-2016.txt", "Reverse", 0),
+            ("10x_5pv2_pe", 10, "737K-august-2016.txt", "Forward", 39),
+            ("10x_5pv3_r2", 12, "3M-5pgex-jan-2023.txt", "Reverse", 0),
+            ("10x_5pv3_pe", 12, "3M-5pgex-jan-2023.txt", "Forward", 41),
         ):
             with self.subTest(chemistry=chemistry):
                 public["input"]["chemistry"] = chemistry
@@ -39,13 +46,56 @@ class PublicConfigTest(unittest.TestCase):
                         command = Pipeline(cfg).spec("starsolo")[0]["cmd"]
                 for flag, expected in (("--soloCBstart", "1"), ("--soloCBlen", "16"),
                                        ("--soloUMIstart", "17"), ("--soloUMIlen", str(umi)),
-                                       ("--soloCBwhitelist", whitelist)):
+                                       ("--soloCBwhitelist", whitelist), ("--soloStrand", strand)):
                     self.assertEqual(command[command.index(flag) + 1], expected)
                 reads = command.index("--readFilesIn")
-                self.assertEqual(command[reads + 1:reads + 3], [cfg["fastq_r2"], cfg["fastq_r1"]])
+                legacy = {k: v for k, v in cfg.items() if k not in ("solo_r1_clip", "solo_strand", "solo_read_order", "solo_barcode_mate")}
+                if clip:
+                    self.assertEqual(command[reads + 1:reads + 3], [cfg["fastq_r1"], cfg["fastq_r2"]])
+                    self.assertEqual(command[command.index("--soloBarcodeMate") + 1], "1")
+                    pos = command.index("--clip5pNbases") + 1
+                    self.assertEqual(command[pos:pos + 2], [str(clip), "0"])
+                else:
+                    self.assertEqual(command[reads + 1:reads + 3], [cfg["fastq_r2"], cfg["fastq_r1"]])
+                    self.assertNotIn("--soloBarcodeMate", command)
+                    self.assertNotIn("--clip5pNbases", command)
+                self.assertEqual(signature("starsolo", cfg) == signature("starsolo", legacy),
+                                 strand == "Forward" and clip == 0)
         public["input"]["chemistry"] = "unknown"
         with self.assertRaisesRegex(ValueError, "FASTQ input"):
             compile_config(public)
+
+    def test_gemx_whitelist_from_directory_or_explicit_file(self):
+        public = self.example("snu601.yaml")
+        public["barcodes"] = {"directory": "lists"}
+        for chem, name in (("10x_3pv4", "3M-3pgex-may-2023_TRU.txt"),
+                           ("10x_5pv3_pe", "3M-5pgex-jan-2023.txt")):
+            public["input"]["chemistry"] = chem
+            self.assertEqual(compile_config(public)["barcode_whitelist"], f"lists/{name}")
+        public["barcodes"]["whitelist"] = "custom.txt"
+        self.assertEqual(compile_config(public)["barcode_whitelist"], "custom.txt")
+
+    def test_short_r1_cannot_complete_paired_alignment(self):
+        public = self.example("snu601.yaml")
+        with tempfile.TemporaryDirectory() as tmp:
+            r1 = Path(tmp) / "short.fq.gz"
+            with gzip.open(r1, "wt") as f:
+                f.write("@r1\n" + "A" * 26 + "\n+\n" + "I" * 26 + "\n")
+            public["input"].update(chemistry="10x_5pv2_pe", r1=str(r1))
+            public["output"]["directory"] = tmp
+            pipeline = Pipeline(compile_config(public))
+            with patch("haploswift_pipeline.resolve_star", return_value="STAR"):
+                self.assertFalse(pipeline.run_stage("starsolo"))
+            self.assertIn("R2-only", pipeline.rows[-1]["note"])
+            self.assertFalse((Path(tmp) / "checkpoints/starsolo.json").exists())
+
+    def test_fastq_pileup_without_filtered_barcodes(self):
+        cfg = compile_config(self.example("snu601.yaml"))
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg["outdir"] = tmp
+            spec, reason = Pipeline(cfg).spec("pileup")
+            self.assertIsNone(spec)
+            self.assertIn("no filtered cell barcodes", reason)
 
     def test_existing_engine_choices_still_compile(self):
         public = self.example("infer.yaml")

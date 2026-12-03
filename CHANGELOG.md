@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.16 (unreleased, 2026-12-04)
+
+- Add explicit STARsolo layouts for singleplex GEM-X 3′ v4 and for 5′ v2 and GEM-X 5′ v3 Gene Expression in R2-only and paired-cDNA modes. Resume detects changes in transcript strand or mate clipping. See the [FASTQ workflow](docs/fastq_workflow.md) for validation scope.
+
 ## 0.2.15 (unreleased, 2026-12-03)
 
 - Stop standalone and CLI inference when a grouped HMM or common-diploid worker fails to return its group and marker records. Inference checkpoints from earlier builds are recomputed on reuse.

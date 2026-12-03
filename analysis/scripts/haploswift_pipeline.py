@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run the checkpointed FASTQ-to-CNV pipeline and record stage timings."""
 import argparse
+import gzip
+from itertools import islice
 import json
 import os
 import re
@@ -230,11 +232,16 @@ class Pipeline:
                               "pixi.toml [activation.env].STAR")
             out = c["starsolo_outdir"]
             scratch = c.get("star_tmpdir") or os.path.join(out, "_STARtmp")
+            reads = [c[key] for key in c.get("solo_read_order", ("fastq_r2", "fastq_r1"))]
+            paired_flags = []
+            if c.get("solo_barcode_mate", 0):
+                paired_flags = ["--soloBarcodeMate", str(c["solo_barcode_mate"]), "--clip5pNbases",
+                                str(c["solo_r1_clip"]), "0"]
             return {
                 "cmd": [star, "--runThreadN", str(c["threads"]),
                         "--runMode", "alignReads",
                         "--genomeDir", c["star_index"],
-                        "--readFilesIn", c["fastq_r2"], c["fastq_r1"],
+                        "--readFilesIn", *reads, *paired_flags,
                         "--readFilesCommand", "zcat",
                         "--soloType", "CB_UMI_Simple",
                         "--soloCBwhitelist", c["barcode_whitelist"],
@@ -242,7 +249,7 @@ class Pipeline:
                         "--soloUMIstart", str(c.get("solo_umi_start", 17)), "--soloUMIlen", str(c.get("solo_umi_len", 12)),
                         "--soloBarcodeReadLength", "0",
                         "--soloFeatures", "Gene",
-                        "--soloStrand", "Forward",
+                        "--soloStrand", c.get("solo_strand", "Forward"),
                         "--soloCellFilter", "EmptyDrops_CR",
                         "--soloUMIfiltering", "MultiGeneUMI",
                         "--soloCBmatchWLtype", "1MM_multi_Nbase_pseudocounts",
@@ -283,6 +290,8 @@ class Pipeline:
                 if index is None:
                     return None, "BAM mode requires a BAI or CSI index beside the BAM"
                 inputs["bam_inputs"] = [file_state(path) for path in (c["bam"], index, c["barcodes"])]
+            elif not c.get("barcodes") or not os.path.isfile(c["barcodes"]) or os.path.getsize(c["barcodes"]) == 0:
+                return None, "STARsolo produced no filtered cell barcodes for allele counting. Check the chemistry, whitelist and STARsolo Gene summary."
             out = os.path.join(od, "pileup")
             os.makedirs(os.path.join(out, self.label), exist_ok=True)
             from hs_reference_check import check_reference_consistency
@@ -505,6 +514,18 @@ class Pipeline:
 
         # STAR creates its scratch directory. Remove stale STAR scratch on retries.
         if stage == "starsolo":
+            # STAR can exit 0 with only R2 alignments when every R1 ends inside the 5-prime adapter.
+            clip = self.cfg.get("solo_r1_clip", 0)
+            if clip:
+                for lane in self.cfg["fastq_r1"].split(","):
+                    with gzip.open(lane, "rb") as reads:
+                        if any(len(seq.rstrip()) > clip for seq in islice(reads, 1, None, 4)):
+                            continue
+                    reason = (f"No R1 transcript sequence after the {clip}-base prefix in {lane}. "
+                              "Use the R2-only chemistry for short R1 libraries.")
+                    log(f"starsolo: BLOCKED ({reason})")
+                    self.rows.append({"stage": stage, "status": "BLOCKED", "note": reason})
+                    return False
             scratch = spec["scratch"]
             if os.path.isdir(scratch):
                 shutil.rmtree(scratch)

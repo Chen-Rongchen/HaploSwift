@@ -38,7 +38,34 @@ pixi run bcftools index -t "$ref/sites.vcf.gz"
 
 The [example configuration](../configs/examples/snu601.yaml) uses 10x Chromium 3′ v2 paired-end reads from [ENA SRR10805153](https://www.ebi.ac.uk/ena/browser/view/SRR10805153) (GSM4238687). Put `SRR10805153_1.fastq.gz` and `SRR10805153_2.fastq.gz` in `data/SNU601/`. Together they take about 40 GB. Put the 10x v2 whitelist `737K-august-2016.txt` in `data/reference/`. Allow extra disk space for the BAM, temporary sorting files and intermediate tables.
 
-The v0.2.9 release supports the v2 FASTQ layout. On this development branch, for paired 10x Chromium 3′ v3 or v3.1 Gene Expression libraries, set `input.chemistry` to `10x_3pv3` or `10x_3pv3.1` and provide the matching `3M-february-2018.txt` whitelist. Read 1 carries the 16-base cell barcode followed by the 12-base UMI (10 bases for v2). Read 2 carries the transcript sequence.
+Set `input.chemistry` to the layout of the **Gene Expression** library. Supply both R1 and R2 for every layout. The published v0.2.9 release supports 3′ v2. The following table describes the development branch.
+
+| Library | `input.chemistry` | Cell Ranger 5′ mode | Transcript reads | UMI bases | Barcode whitelist (.txt) |
+| --- | --- | --- | --- | ---: | --- |
+| Chromium 3′ v2 | `10x_3pv2` | — | R2 | 10 | 737K-august-2016 |
+| Chromium 3′ v3 / v3.1 | `10x_3pv3` / `10x_3pv3.1` | — | R2 | 12 | 3M-february-2018 |
+| Singleplex GEM-X 3′ v4 | `10x_3pv4` | — | R2 | 12 | 3M-3pgex-may-2023_TRU |
+| Chromium 5′ v2 | `10x_5pv2_r2` | SC5P-R2 | R2 | 10 | 737K-august-2016 |
+| Chromium 5′ v2 | `10x_5pv2_pe` | SC5P-PE | R1 after base 39 and R2 | 10 | 737K-august-2016 |
+| GEM-X 5′ v3 | `10x_5pv3_r2` | SC5P-R2-v3 | R2 | 12 | 3M-5pgex-jan-2023 |
+| GEM-X 5′ v3 | `10x_5pv3_pe` | SC5P-PE-v3 | R1 after base 41 and R2 | 12 | 3M-5pgex-jan-2023 |
+
+R1 starts with the 16-base cell barcode followed by the UMI. Set `barcodes.whitelist` to the matching plain-text whitelist, one barcode per line. Alternatively, set `barcodes.directory` to the directory containing the named file. An explicit whitelist takes precedence, including when using the older 3′ v4 whitelist naming convention. [GEM-X 3′ v4 whitelist versions](https://broadinstitute.github.io/warp/docs/Pipelines/Optimus_Pipeline/v4_chemistry)
+
+For 5′ libraries with short R1, select the R2-only mode. STARsolo receives R2 then R1 and uses reverse strandedness. Paired-end mode requires transcript sequence beyond the R1 prefix in each lane. STARsolo receives R1 then R2, extracts the barcode from mate 1, clips the prefix and aligns both mates with forward strandedness. The development tests check overlapping mates against known REF and ALT molecule counts for both 5′ generations. [10x chemistry definitions](https://github.com/10XGenomics/cellranger/blob/main/lib/python/cellranger/chemistry_defs.json) · [STARsolo barcode-mate settings](https://github.com/alexdobin/STAR/blob/master/docs/STARsolo.md) · [CellGenI STARsolo configurations](https://github.com/cellgeni/STARsolo)
+
+The full 3′ v3 PBMC run (66,601,887 read pairs) and the 3′ v3.1 Hodgkin run both reached the workflow’s `NO_CNV` endpoint. Of the 1,222 filtered barcodes published for the 3′ v3 PBMC sample, 1,221 were among the 1,230 recovered by STARsolo. [10x 3′ v3 PBMC dataset](https://www.10xgenomics.com/datasets/1-k-pbm-cs-from-a-healthy-donor-v-3-chemistry-3-standard-3-0-0)
+
+Four additional layouts were tested through phased allele counts on prefixes of public human GEX libraries. Each exported cell–site record matched the corresponding pileup depths and Eagle2 genotype. These tests cover upstream input preparation.
+
+| Layout | Public library | Read pairs tested | Phased cell–site records |
+| --- | --- | ---: | ---: |
+| 3′ v4 R2 | [SRR33305134](https://www.ncbi.nlm.nih.gov/sra/SRR33305134) | 1,000,000 | 6,304 |
+| 5′ v2 R2-only | [10x PBMC, GEX lane L002](https://www.10xgenomics.com/datasets/human-pbmc-from-a-healthy-donor-1-k-cells-v-2-2-standard-4-0-0) | 1,000,000 | 8,687 |
+| 5′ v2 paired-end | [SRR24302860](https://www.ncbi.nlm.nih.gov/sra/SRR24302860) | 100,000 | 3,734 |
+| 5′ v3 R2-only | [SRR34078795](https://www.ncbi.nlm.nih.gov/sra/SRR34078795) | 1,000,000 | 5,745 |
+
+In the 5′ v2 paired-end sample, both mates covered the same SNP in 1,824 molecule–site observations. An independent BAM recount agreed with the REF and ALT UMI counts at all 1,810 affected cell–site combinations. GEM-X 5′ v3 paired-end has passed the controlled overlapping-mate test. Validation on a real GEM-X 5′ v3 GEX library with transcript sequence in R1 is pending.
 
 Build the STAR index with the FASTA and GTF from the previous section.
 

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: Cite HaploSwift and the Numbat method if you use this software.
 title: HaploSwift
 type: software
-version: 0.2.15
+version: 0.2.16
 license: MIT
 repository-code: https://github.com/Chen-Rongchen/HaploSwift
 authors:

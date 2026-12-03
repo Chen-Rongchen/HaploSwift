@@ -39,6 +39,12 @@ DOWNSTREAM = {
 
 def signature(stage, config):
     payload = {key: config.get(key) for key in STAGE_KEYS[stage]}
+    # Existing 3-prime STARsolo checkpoints used forward-strand R2 alignment.
+    if stage == "starsolo":
+        defaults = {"solo_strand": "Forward", "solo_r1_clip": 0, "solo_barcode_mate": 0,
+                    "solo_read_order": ["fastq_r2", "fastq_r1"]}
+        payload.update((key, config[key]) for key, default in defaults.items()
+                       if config.get(key, default) != default)
     if stage == "pileup" and "bam_inputs" in config:
         payload["bam_inputs"] = config["bam_inputs"]
     if stage == "convert" and "expression_input" in config:
