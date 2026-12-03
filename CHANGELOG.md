@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.15 (unreleased, 2026-12-03)
+
+- Stop standalone and CLI inference when a grouped HMM or common-diploid worker fails to return its group and marker records. Inference checkpoints from earlier builds are recomputed on reuse.
+
 ## 0.2.14 (unreleased, 2026-12-03)
 
 - Add separate expression-posterior and group HMM worker settings to the standalone R core. Both default to the global worker count.

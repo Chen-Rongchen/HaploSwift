@@ -2,7 +2,7 @@
 channels = ["conda-forge", "bioconda"]
 name = "HaploSwift"
 platforms = ["linux-64"]
-version = "0.2.14"
+version = "0.2.15"
 
 [dependencies]
 python = "3.12.*"

@@ -377,7 +377,8 @@ class Pipeline:
                                        "--backend", c.get("hmm_backend", "c1"),
                                        "--pln_fit", c.get("pln_fit", "reference")],
                 "env": {**os.environ, "HAPLOSWIFT_ROOT": ROOT},
-                "checkpoint_inputs": {"benchmark": os.environ.get("HAPLOSWIFT_BENCHMARK") == "1"},
+                "checkpoint_inputs": {"benchmark": os.environ.get("HAPLOSWIFT_BENCHMARK") == "1",
+                                      "group_hmm_validation": 1},
                 "outputs": [self.inference_status_path],
             }, None
 

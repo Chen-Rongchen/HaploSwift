@@ -1120,8 +1120,8 @@ find_common_diploid = function(
     }
 
     # define balanced regions in each sample
-    results = mclapply(
-        bulks %>% split(.$sample),
+    results = group_hmm_apply(
+        bulks %>% split(.$sample, drop = TRUE),
         mc.cores = ncores,
         function(bulk) {
             
@@ -1144,14 +1144,7 @@ find_common_diploid = function(
 
         })
                     
-    bad = sapply(results, inherits, what = "try-error")
-
-    if (any(bad)) {
-        log_error(results[bad][[1]])
-        stop(results[bad][[1]])
-    } else {
-        bulks = results %>% bind_rows()
-    }
+    bulks = results %>% bind_rows()
 
     # always exclude clonal LOH regions if any
     if (any(bulks$loh)) {

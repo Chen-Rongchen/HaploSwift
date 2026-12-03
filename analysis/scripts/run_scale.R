@@ -31,6 +31,18 @@ unlink(status_path)
 root <- Sys.getenv("HAPLOSWIFT_ROOT", unset = "")
 if (!nzchar(root)) root <- normalizePath(file.path(getwd()))
 source(file.path(root, "analysis/scripts/inference_status.R"), local = TRUE)
+# Both CLI backends use the pinned upstream functions. Scope the checked
+# collector to their two HMM maps, leaving all other parallel calls alone.
+hmm_namespace <- environment(run_numbat)
+hmm_scope <- new.env(parent = hmm_namespace)
+sys.source(file.path(root, "analysis/core/R/group_hmm_apply.R"), envir = hmm_scope)
+hmm_scope$mclapply <- hmm_scope$group_hmm_apply
+for (hmm_name in c("run_group_hmms", "find_common_diploid")) {
+  hmm_function <- get(hmm_name, envir = hmm_namespace)
+  environment(hmm_function) <- hmm_scope
+  utils::assignInNamespace(hmm_name, hmm_function, ns = hmm_namespace)
+}
+
 source(file.path(root, "analysis/patches/final_clone_filter/attach.R"), local = FALSE)
 if (identical(args$backend, "c1")) {
   if (isTRUE(c1_call_log)) {

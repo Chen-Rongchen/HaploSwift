@@ -23,6 +23,21 @@ class CheckpointTest(unittest.TestCase):
         self.assertNotEqual(signature("infer", default), signature("infer", selected))
         self.assertEqual(signature("convert", default), signature("convert", selected))
 
+    def test_inference_rejects_unchecked_hmm_checkpoint(self):
+        from haploswift_pipeline import Pipeline
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = {"outdir": tmp, "label": "test", "threads": 2, "input_mode": "infer",
+                   "count_rds": "counts", "allele_rds": "alleles", "cells": "barcodes"}
+            pipeline = Pipeline(cfg)
+            spec, _ = pipeline.spec("infer")
+            checked = cfg | spec["checkpoint_inputs"]
+            result = Path(tmp) / "result"
+            result.write_text("completed")
+            write_marker(tmp, "infer", cfg, [result])
+            self.assertFalse(reusable(tmp, "infer", checked, [result]))
+            write_marker(tmp, "infer", checked, [result])
+            self.assertTrue(reusable(tmp, "infer", checked, [result]))
+
     def test_resume_keeps_completed_stage(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "bam"

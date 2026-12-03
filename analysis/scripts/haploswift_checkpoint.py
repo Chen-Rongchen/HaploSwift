@@ -50,6 +50,8 @@ def signature(stage, config):
         payload["engine"] = "fixed_v02"
     if stage == "infer" and config.get("benchmark"):
         payload["benchmark"] = True
+    if stage == "infer" and "group_hmm_validation" in config:
+        payload["group_hmm_validation"] = config["group_hmm_validation"]
     raw = json.dumps(payload, sort_keys=True, default=str).encode()
     return hashlib.sha256(raw).hexdigest()
 

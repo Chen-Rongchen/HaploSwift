@@ -829,8 +829,8 @@ run_group_hmms = function(
         find_diploid = TRUE
     }
 
-    results = mclapply(
-        bulks %>% split(.$sample),
+    results = group_hmm_apply(
+        bulks %>% split(.$sample, drop = TRUE),
         mc.cores = ncores,
         function(bulk) {
             bulk %>% analyze_bulk(
@@ -848,13 +848,6 @@ run_group_hmms = function(
             )
     })
                 
-    bad = sapply(results, inherits, what = "try-error")
-
-    if (any(bad)) {
-        log_error(results[bad][[1]])
-        stop(results[bad][[1]])
-    }
-
     bulks = results %>% bind_rows() %>%
         group_by(seg, sample) %>%
         mutate(
