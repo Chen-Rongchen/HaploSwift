@@ -28,13 +28,32 @@ jobs:
       - run: pixi run --locked test
       - run: pixi run --locked test-native
 
+  standalone-core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.76.2
+          run-install: false
+      - run: pixi lock --check --manifest-path analysis/core/pixi.toml
+      - run: pixi run --locked --manifest-path analysis/core/pixi.toml install-core
+      - name: Run standalone ATC2 regression
+        run: |
+          bash examples/ATC2/fetch.sh
+          pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla examples/ATC2/prepare.R
+          pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla examples/ATC2/check_standalone.R
+
   release-check:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && github.head_ref == 'release/v0.2.9-candidate') ||
       (github.event_name == 'push' && github.ref_name == 'main' &&
       startsWith(github.event.head_commit.message, 'release: '))
-    needs: smoke
+    needs: [smoke, standalone-core]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -104,12 +123,12 @@ jobs:
 
   draft-release:
     if: >-
-      ${{ !cancelled() && needs.smoke.result == 'success' && github.ref_name == 'main' &&
+      ${{ !cancelled() && needs.smoke.result == 'success' && needs.standalone-core.result == 'success' && github.ref_name == 'main' &&
       ((needs.release-check.result == 'success' &&
       ((github.event_name == 'workflow_dispatch' && inputs.draft_release) ||
       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: ')))) ||
       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release-retry: '))) }}
-    needs: [smoke, release-check]
+    needs: [smoke, standalone-core, release-check]
     runs-on: ubuntu-24.04
     permissions:
       actions: read

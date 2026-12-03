@@ -46,6 +46,8 @@ NULL
 #' @param plot_min_depth integer Minimum allele depth to plot in pseudobulk HMM
 #' @param common_diploid logical Whether to find common diploid regions in a group of peusdobulks
 #' @param ncores integer Number of threads to use 
+#' @param ncores_exp Workers for per-cell expression posteriors
+#' @param ncores_hmm Workers for grouped HMMs and their retests
 #' @param ncores_nni integer Number of threads to use for NNI
 #' @param max_entropy numeric Entropy threshold to filter CNVs
 #' @param min_LLR numeric Minimum LLR to filter CNVs
@@ -73,7 +75,8 @@ run_numbat = function(
         ncores = 1, ncores_nni = ncores, random_init = FALSE, segs_loh = NULL, call_clonal_loh = FALSE, 
         verbose = TRUE, diploid_chroms = NULL, segs_consensus_fix = NULL, use_loh = NULL, min_genes = 10,
         skip_nj = FALSE, multi_allelic = TRUE, p_multi = 1-alpha, 
-        plot = TRUE, check_convergence = FALSE, exclude_neu = TRUE
+        plot = TRUE, check_convergence = FALSE, exclude_neu = TRUE,
+        ncores_exp = ncores, ncores_hmm = ncores
     ) {
 
     ######### Setup output folder #########
@@ -166,6 +169,8 @@ run_numbat = function(
         glue('skip_nj = {skip_nj}'),
         glue('diploid_chroms = {ifelse(is.null(diploid_chroms), "None", "Given")}'),
         glue('ncores = {ncores}'),
+        glue('ncores_exp = {ncores_exp}'),
+        glue('ncores_hmm = {ncores_hmm}'),
         glue('ncores_nni = {ncores_nni}'),
         glue('common_diploid = {common_diploid}'),
         glue('tau = {tau}'),
@@ -314,7 +319,7 @@ run_numbat = function(
                     min_genes = min_genes,
                     common_diploid = common_diploid,
                     diploid_chroms = diploid_chroms,
-                    ncores = ncores,
+                    ncores = ncores_hmm,
                     verbose = verbose)
 
             fwrite(bulk_subtrees, glue('{out_dir}/bulk_subtrees_{i}.tsv.gz'), sep = '\t')
@@ -345,7 +350,7 @@ run_numbat = function(
                     diploid_chroms = diploid_chroms, 
                     gamma = gamma,
                     min_LLR = min_LLR,
-                    ncores = ncores
+                    ncores = ncores_hmm
                 )
 
             fwrite(bulk_subtrees, glue('{out_dir}/bulk_subtrees_retest_{i}.tsv.gz'), sep = '\t')
@@ -402,7 +407,7 @@ run_numbat = function(
                 min_genes = min_genes,
                 common_diploid = common_diploid,
                 diploid_chroms = diploid_chroms,
-                ncores = ncores,
+                ncores = ncores_hmm,
                 verbose = verbose,
                 retest = FALSE)
 
@@ -413,7 +418,7 @@ run_numbat = function(
             use_loh = use_loh,
             min_LLR = min_LLR,
             diploid_chroms = diploid_chroms,
-            ncores = ncores)
+            ncores = ncores_hmm)
         
         fwrite(bulk_clones, glue('{out_dir}/bulk_clones_{i}.tsv.gz'), sep = '\t')
 
@@ -444,7 +449,7 @@ run_numbat = function(
             segs_loh = segs_loh,
             gtf = gtf,
             sc_refs = sc_refs,
-            ncores = ncores)
+            ncores = ncores_exp)
 
         haplotype_post = get_haplotype_post(
             bulk_subtrees,
@@ -640,7 +645,7 @@ run_numbat = function(
             min_genes = min_genes,
             common_diploid = FALSE,
             diploid_chroms = diploid_chroms,
-            ncores = ncores,
+            ncores = ncores_hmm,
             verbose = verbose,
             retest = FALSE)
 
@@ -651,7 +656,7 @@ run_numbat = function(
         use_loh = use_loh,
         min_LLR = min_LLR,
         diploid_chroms = diploid_chroms,
-        ncores = ncores)
+        ncores = ncores_hmm)
     
     fwrite(bulk_clones, glue('{out_dir}/bulk_clones_final.tsv.gz'), sep = '\t')
 

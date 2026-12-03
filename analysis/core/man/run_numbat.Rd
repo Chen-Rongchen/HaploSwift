@@ -44,7 +44,9 @@ run_numbat(
   p_multi = 1 - alpha,
   plot = TRUE,
   check_convergence = FALSE,
-  exclude_neu = TRUE
+  exclude_neu = TRUE,
+  ncores_exp = ncores,
+  ncores_hmm = ncores
 )
 }
 \arguments{
@@ -97,6 +99,10 @@ run_numbat(
 \item{min_overlap}{numeric Minimum CNV overlap threshold}
 
 \item{ncores}{integer Number of threads to use}
+
+\item{ncores_exp}{Worker count for the per-cell expression posterior. Defaults to ncores.}
+
+\item{ncores_hmm}{Worker count for grouped HMM evaluation and retesting. Defaults to ncores.}
 
 \item{ncores_nni}{integer Number of threads to use for NNI}
 

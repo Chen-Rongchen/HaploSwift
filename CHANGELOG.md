@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.14 (unreleased, 2026-12-03)
+
+- Add separate expression-posterior and group HMM worker settings to the standalone R core. Both default to the global worker count.
+- Verify standalone installation, the packed distance interface and the two-round ATC2 regression independently of the CLI environment in CI.
+
 ## 0.2.13 (unreleased, 2026-12-03)
 
 - Use a packed double-precision distance file for the standalone inference core. The installer builds the reader with the pinned CCPhylo 0.9.2 source and retains the upstream DNJ implementation.

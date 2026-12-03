@@ -28,4 +28,6 @@ haploswiftCore::run_numbat(
 )
 ```
 
+The optional `ncores_exp` and `ncores_hmm` arguments set the worker counts for per-cell expression posteriors and grouped HMMs (including retests), respectively. Both default to `ncores`. For example, use `ncores = 16, ncores_exp = 8, ncores_hmm = 2` to limit these two stages independently. The run log records both settings.
+
 Cell identifiers in both inputs must refer to the same cells. The function writes consensus intervals, posterior tables and trees for each completed round. For the bundled help on parameters and outputs, run `help("run_numbat", package = "haploswiftCore")`. The upstream source archive is `numbat_1.5.2.tar.gz`, SHA-256 `be989544a6ab808d4395fdc251d47a688d8e1a6bde48422b6aa4d60f6c09d748`. The package retains the upstream authors and license in `inst/upstream`. Component licenses and notices are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md).
