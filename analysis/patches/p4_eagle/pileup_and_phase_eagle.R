@@ -32,6 +32,9 @@ suppressPackageStartupMessages({
     library(numbat)
 })
 
+genotype <- numbat:::genotype
+preprocess_allele <- numbat:::preprocess_allele
+
 for (arg in names(args)) {
   message(paste0(arg, ": ", args[[arg]]))
 }
@@ -240,7 +243,7 @@ vcfs = lapply(vcfs, function(vcf){
     return(vcf)
 })
 
-numbat:::genotype(label, samples, vcfs, glue('{outdir}/phasing'), chr_prefix = TRUE)
+genotype(label, samples, vcfs, glue('{outdir}/phasing'), chr_prefix = TRUE)
 
 ## phasing
 cat('Running phasing\n')
@@ -331,7 +334,7 @@ for (sample in samples) {
 
     cell_barcodes = fread(glue('{pu_dir}/cellSNP.samples.tsv'), header = F) %>% pull(V1)
 
-    df = numbat:::preprocess_allele(
+    df = preprocess_allele(
         sample = label,
         vcf_pu = vcf_pu,
         vcf_phased = vcf_phased,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.18 (unreleased, 2026-12-04)
+
+- Add `engine: standalone` for FASTQ, BAM and prepared inputs. SNP preparation and inference use the independent core. The CLI records the installed core version and uses the same environment for export and plots.
+
 ## 0.2.17 (unreleased, 2026-12-04)
 
 - Expose `haploswiftCore::run_haploswift()` as the standalone R entry point in core 0.0.5. Existing replay scripts may continue to call the same function through its `run_numbat()` alias.

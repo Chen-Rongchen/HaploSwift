@@ -66,6 +66,11 @@ R_ENVIRON_USER = "/dev/null"
 R_LIBS_USER = "$PIXI_PROJECT_ROOT/.pixi/envs/default/lib/R/haploswift-fixed"
 HS_CORE_CCPHYLO_PACKED = "$PIXI_PROJECT_ROOT/.pixi/envs/default/libexec/haploswift/ccphylo-packed"
 
+[tasks.haploswift]
+cmd = "python analysis/scripts/haploswift.py"
+cwd = "../.."
+description = "Run the public CLI in the standalone environment"
+
 [tasks.install-core]
 cmd = "bash analysis/scripts/install_optimized.sh --standalone-core"
 cwd = "../.."

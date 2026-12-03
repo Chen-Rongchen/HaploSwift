@@ -80,10 +80,10 @@ def compile_config(public):
     engine = public.get("engine", "standard")
     if engine == "optimized":
         engine = "fixed_v02"
-    if engine not in ("standard", "fixed_v02"):
+    if engine not in ("standard", "fixed_v02", "standalone"):
         raise ValueError("Unknown inference engine")
-    pln_fit = public.get("pln_fit", "reuse" if engine == "fixed_v02" else "reference")
-    if engine == "fixed_v02" and (pln_fit != "reuse" or public.get("hmm_backend", "c1") != "c1"):
+    pln_fit = public.get("pln_fit", "reuse" if engine in ("fixed_v02", "standalone") else "reference")
+    if engine in ("fixed_v02", "standalone") and (pln_fit != "reuse" or public.get("hmm_backend", "c1") != "c1"):
         raise ValueError("The optimized engine requires the C1 backend and PLN integral reuse")
     if pln_fit not in ("reference", "reuse"):
         raise ValueError("pln_fit must be reference or reuse")
@@ -122,10 +122,11 @@ def compile_config(public):
         "eagle": public.get("binaries", {}).get("eagle", "eagle"),
         "samtools": public.get("binaries", {}).get("samtools", "samtools"),
         "bcftools": public.get("binaries", {}).get("bcftools", "bcftools"),
-        "rscript": public.get("binaries", {}).get("rscript", "pixi run Rscript"),
         "schema_version": "haploswift.config/1",
         "public_config": True,
     }
+    if "rscript" in public.get("binaries", {}):
+        compiled["rscript"] = public["binaries"]["rscript"]
     if mode == "fastq":
         layout = FASTQ_LAYOUTS[chemistry]
         paired = layout.r1_clip > 0

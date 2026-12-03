@@ -193,7 +193,9 @@ class Pipeline:
             outputs.extend(nb / f"{name}_{final}.tsv" for name in (
                 "segs_consensus", "clone_post", "joint_post", "exp_post", "allele_post", "geno"))
             outputs.extend(nb / f"{name}_{final}.rds" for name in ("treeML", "mut_graph", "tree_final"))
-            outputs.extend(nb / name for name in ("bulk_clones_final.tsv.gz", "hc.rds", "numbat_result.rds"))
+            outputs.extend(nb / name for name in ("bulk_clones_final.tsv.gz", "hc.rds"))
+            if self.cfg.get("engine") != "standalone":
+                outputs.append(nb / "numbat_result.rds")
         return outputs
 
     def archive_inference(self):
@@ -209,6 +211,10 @@ class Pipeline:
         c, od, lb = self.cfg, self.outdir, self.label
         rscript = c.get("rscript", "pixi run Rscript")
         rscript_cmd = [rscript] if os.path.isfile(rscript) else shlex.split(rscript)
+        standalone = c.get("engine") == "standalone"
+        if standalone and not c.get("rscript"):
+            manifest = os.path.join(ROOT, "analysis/core/pixi.toml")
+            rscript_cmd = ["pixi", "run", "--locked", "--manifest-path", manifest, "Rscript"]
         # Find BAM and barcodes in the current STARsolo output when omitted.
         c = dict(c)
         if not c.get("bam") or not c.get("barcodes"):
@@ -223,6 +229,12 @@ class Pipeline:
                 c["bam"] = bam_guess
             if not c.get("barcodes") and bar_guess:
                 c["barcodes"] = bar_guess
+        core_inputs = {}
+        if standalone and stage in ("vcfprep", "allele", "infer"):
+            description = Path(ROOT, "analysis/core/DESCRIPTION").read_text()
+            core_inputs["core_version"] = next(line.split()[1] for line in description.splitlines()
+                                               if line.startswith("Version:"))
+        preparation_package = ["haploswiftCore"] if standalone else []
         patched = os.path.join(ROOT, "analysis/patches/p4_eagle/pileup_and_phase_eagle.R")
 
         if stage == "starsolo":
@@ -316,7 +328,8 @@ class Pipeline:
             os.makedirs(os.path.join(od, "phasing"), exist_ok=True)
             return {
                 "cmd": rscript_cmd + [os.path.join(ROOT, "analysis/scripts/hs_vcfprep.R"),
-                                       patched, od, self.label],
+                                       patched, od, self.label, *preparation_package],
+                "checkpoint_inputs": core_inputs,
                 "outputs": [os.path.join(od, "phasing", f"{self.label}_chr{c_}.vcf.gz")
                             for c_ in (1, 22)],
             }, None
@@ -335,7 +348,9 @@ class Pipeline:
         if stage == "allele":
             return {
                 "cmd": rscript_cmd + [os.path.join(ROOT, "analysis/scripts/p4_eagle_allele.R"),
-                                       patched, od, self.label, c.get("genome", "hg38"), c["gmap"]],
+                                       patched, od, self.label, c.get("genome", "hg38"), c["gmap"],
+                                       *preparation_package],
+                "checkpoint_inputs": core_inputs,
                 "outputs": [os.path.join(od, f"{self.label}_allele_counts.tsv.gz")],
             }, None
 
@@ -371,6 +386,21 @@ class Pipeline:
                         break
             if not cells_file:
                 return None, "infer requires a cell barcode file"
+            if standalone:
+                paths = (count_rds, allele_rds, cells_file)
+                for path in paths:
+                    if not os.path.isfile(path):
+                        return None, f"Missing standalone inference input: {path}"
+                script = os.path.join(ROOT, "analysis/scripts/run_core.R")
+                return {
+                    "cmd": rscript_cmd + ["--vanilla", script, count_rds, allele_rds, cells_file,
+                                          od, str(c["threads"]), str(c.get("seed", 1)), core_inputs["core_version"]],
+                    "env": {**os.environ, "HAPLOSWIFT_ROOT": ROOT},
+                    "checkpoint_inputs": {**core_inputs,
+                                          "benchmark": os.environ.get("HAPLOSWIFT_BENCHMARK") == "1",
+                                          "prepared_inputs": [file_state(path) for path in paths]},
+                    "outputs": [self.inference_status_path],
+                }, None
             fixed = c.get("engine") == "fixed_v02"
             entry = "analysis/patches/fixed_v02/entry.R" if fixed else "analysis/scripts/run_scale_pln.R"
             return {
@@ -541,7 +571,7 @@ class Pipeline:
             with open(os.path.join(ROOT, "pixi.toml"), "rb") as manifest:
                 version = tomllib.load(manifest)["workspace"]["version"]
             inference = {
-                "engine": "optimized" if implementation == "fixed_v02" else "standard",
+                "engine": "optimized" if implementation == "fixed_v02" else implementation,
                 "implementation": implementation,
                 "haploswift_version": version,
             }
@@ -600,7 +630,7 @@ class Pipeline:
                 self.inference_status_path.unlink(missing_ok=True)
         else:
             status = "ok"
-            if inference and "numbat_version" not in inference:
+            if inference and inference["implementation"] == "standard":
                 session = Path(self.outdir, "profile", "sessionInfo.txt").read_text()
                 match = re.search(r"\bnumbat_([\w.\-]+)", session)
                 if match:

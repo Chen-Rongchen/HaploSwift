@@ -54,6 +54,10 @@ def signature(stage, config):
         payload["pln_fit"] = config["pln_fit"]
     if stage == "infer" and config.get("engine") == "fixed_v02":
         payload["engine"] = "fixed_v02"
+    if stage in ("vcfprep", "allele", "infer") and config.get("engine") == "standalone":
+        payload.update(engine="standalone", core_version=config.get("core_version"))
+        if stage == "infer":
+            payload["prepared_inputs"] = config.get("prepared_inputs")
     if stage == "infer" and config.get("benchmark"):
         payload["benchmark"] = True
     if stage == "infer" and "group_hmm_validation" in config:

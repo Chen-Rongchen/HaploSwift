@@ -1,6 +1,6 @@
 # FASTQ and BAM workflows
 
-Use [Pixi](https://pixi.sh/) on Linux x86-64. The examples select `engine: optimized`. Before the first run with this backend, install the dependencies and build the backend from the repository root.
+Use [Pixi](https://pixi.sh/) on Linux x86-64. For the independent production candidate, select `engine: standalone` and follow the [standalone installation and CLI instructions](standalone_core.md). The examples below select `engine: optimized`. Before the first run with this backend, install the dependencies and build the backend from the repository root.
 
 ```bash
 pixi install

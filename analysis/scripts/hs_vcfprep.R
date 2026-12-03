@@ -8,12 +8,15 @@ i1 <- grep("^## phasing$", L)
 stopifnot(length(i0) == 1, length(i1) == 1, i1 > i0)
 blk <- L[(i0 + 1):(i1 - 1)]
 
+package <- if (length(a) >= 4L) a[4] else "numbat"
 suppressPackageStartupMessages({
+  library(package, character.only = TRUE)
   library(glue); library(stringr); library(data.table); library(dplyr)
-  library(vcfR); library(numbat)
+  library(vcfR)
 })
 
 env <- new.env(parent = globalenv())
+env$genotype <- getFromNamespace("genotype", package)
 env$outdir <- outdir
 env$label <- label
 env$samples <- label

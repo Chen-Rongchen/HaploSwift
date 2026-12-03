@@ -20,7 +20,7 @@ pixi run example-atc2
 
 The example downloads the inputs, builds the optimized backend, completes two inference rounds, renders the figures and checks the scientific outputs. Results are written to `results/ATC2_example/`. [ATC2 tutorial with an example result](docs/quickstart.md)
 
-The independently installable R core takes prepared counts and phased alleles. [Standalone installation and usage](docs/standalone_core.md)
+The independent R core accepts prepared counts and phased alleles. Select `engine: standalone` to use it from the CLI with prepared inputs, BAMs or FASTQs. [Standalone installation and usage](docs/standalone_core.md)
 
 ## Run your own sample
 

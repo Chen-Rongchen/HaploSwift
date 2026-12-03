@@ -24,6 +24,32 @@ class PublicConfigTest(unittest.TestCase):
                 self.assertEqual(cfg["engine"], "fixed_v02")
                 self.assertEqual(cfg["pln_fit"], "reuse")
 
+    def test_standalone_inference_inputs_and_checkpoint(self):
+        public = self.example("infer.yaml")
+        public["engine"] = "standalone"
+        with tempfile.TemporaryDirectory() as tmp:
+            public["output"]["directory"] = tmp
+            for key in ("count_rds", "allele_rds", "cells"):
+                path = Path(tmp, key)
+                path.write_text(key)
+                public["input"][key] = str(path)
+            cfg = compile_config(public)
+            pipeline = Pipeline(cfg)
+            spec, reason = pipeline.spec("infer")
+            self.assertIsNone(reason)
+            self.assertIn(str(Path(ROOT, "analysis/scripts/run_core.R")), spec["cmd"])
+            signed = cfg | spec["checkpoint_inputs"]
+            self.assertNotEqual(signature("infer", signed), signature("infer", signed | {"engine": "fixed_v02"}))
+            for stage in ("vcfprep", "allele"):
+                prep, _ = pipeline.spec(stage)
+                independent = cfg | prep["checkpoint_inputs"]
+                self.assertEqual(independent["core_version"], signed["core_version"])
+                self.assertNotEqual(signature(stage, independent),
+                                    signature(stage, independent | {"engine": "fixed_v02"}))
+            Path(tmp, "cells").write_text("new cell selection")
+            changed, _ = pipeline.spec("infer")
+            self.assertNotEqual(signature("infer", signed), signature("infer", cfg | changed["checkpoint_inputs"]))
+
     def test_fastq_chemistry_read_layout(self):
         public = self.example("snu601.yaml")
         for chemistry, umi, whitelist, strand, clip in (

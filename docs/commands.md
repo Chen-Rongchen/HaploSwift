@@ -12,7 +12,7 @@ pixi run haploswift run --config configs/examples/bam.yaml
 pixi run haploswift infer --config configs/examples/infer.yaml
 ```
 
-The examples select `engine: optimized`. This selects the fixed implementation (`fixed_v02` in provenance) used in the formal comparison. If an older configuration omits `engine`, HaploSwift uses `standard`, the compatibility path. [Backend installation](installation.md)
+For the independent core, set `engine: standalone` and use the [standalone environment](standalone_core.md). The examples above select `engine: optimized`. This selects the fixed implementation (`fixed_v02` in provenance) used in the formal comparison. If an older configuration omits `engine`, HaploSwift uses `standard`, the compatibility path. [Backend installation](installation.md)
 
 Resume the same sample with the same configuration and output directory. Completed stages with matching checkpoints are reused. For changed inputs or a fresh optimized inference, choose a new directory with `--outdir`. Check a stage plan with `--dry-run`. A run that stops at `NO_CNV` has no positive clone result to package.
 

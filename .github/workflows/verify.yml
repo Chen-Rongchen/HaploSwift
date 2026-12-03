@@ -46,7 +46,19 @@ jobs:
         run: |
           bash examples/ATC2/fetch.sh
           pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla examples/ATC2/prepare.R
-          pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla examples/ATC2/check_standalone.R
+          sed 's/^engine: optimized$/engine: standalone/' examples/ATC2/infer.yaml > "$RUNNER_TEMP/atc2-standalone.yaml"
+          pixi run --locked --manifest-path analysis/core/pixi.toml haploswift run --config "$RUNNER_TEMP/atc2-standalone.yaml" --outdir results/ATC2_standalone --no-plots
+          pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla - <<'RS'
+          stopifnot(!requireNamespace("numbat", quietly = TRUE))
+          library(data.table)
+          library(digest)
+          source("examples/ATC2/verify_inference.R")
+          verify_atc2_inference("results/ATC2_standalone/numbat")
+          manifest <- jsonlite::read_json("results/ATC2_standalone/package/run/manifest.json")
+          stopifnot(manifest$inference$implementation == "standalone",
+                    manifest$inference$core_version == as.character(packageVersion("haploswiftCore")),
+                    manifest$inference$completed_round == 2L)
+          RS
 
   release-check:
     if: >-

@@ -7,7 +7,6 @@
 # Candidate vs final state tables are both produced by haploswift_export.py;
 # the landscape uses the final hard call, not the candidate rows.
 suppressPackageStartupMessages({
-  library(numbat)
   library(ggplot2)
   library(dplyr)
   library(data.table)
@@ -42,6 +41,11 @@ read_manifest <- function(public_dir) {
 }
 
 manifest <- read_manifest(public_dir)
+if (identical(manifest$inference$implementation, "standalone")) {
+  suppressPackageStartupMessages(library(haploswiftCore))
+} else {
+  suppressPackageStartupMessages(library(numbat))
+}
 sample_id <- manifest$sample_id
 # Historical result packages use round 2 and predate the completed-round field.
 completed_round <- manifest$inference$completed_round

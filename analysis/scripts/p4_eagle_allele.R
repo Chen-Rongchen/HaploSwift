@@ -7,18 +7,20 @@ i0 <- grep("^## Generate allele count data", L); i1 <- grep("^cat\\('All done!",
 stopifnot(length(i0) == 1, length(i1) == 1, i1 > i0)
 blk <- L[(i0 + 1):(i1 - 1)]
 
+package <- if (length(a) >= 6L) a[6] else "numbat"
 suppressPackageStartupMessages({
+  library(package, character.only = TRUE)
   library(glue); library(stringr); library(data.table); library(dplyr)
-  library(Matrix); library(numbat)
+  library(Matrix)
 })
 
 env <- new.env(parent = globalenv())
 env$outdir <- outdir; env$label <- label; env$genome <- genome
 env$samples <- label
 env$gmap <- a[5]
-env$gtf_hg38 <- numbat::gtf_hg38
-env$gtf_hg19 <- if (exists("gtf_hg19", where = asNamespace("numbat")))
-  numbat::gtf_hg19 else NULL
+env$preprocess_allele <- getFromNamespace("preprocess_allele", package)
+gtf_name <- if (genome == "hg19") "gtf_hg19" else "gtf_hg38"
+env[[gtf_name]] <- getExportedValue(package, gtf_name)
 
 t0 <- Sys.time()
 ok <- tryCatch({ eval(parse(text = paste(blk, collapse = "\n")), envir = env); TRUE },
