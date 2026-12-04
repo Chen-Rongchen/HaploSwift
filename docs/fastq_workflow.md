@@ -37,7 +37,7 @@ pixi run bcftools index -t "$ref/sites.vcf.gz"
 
 The [example configuration](../configs/examples/snu601.yaml) uses 10x Chromium 3′ v2 paired-end reads from [ENA SRR10805153](https://www.ebi.ac.uk/ena/browser/view/SRR10805153) (GSM4238687). Put `SRR10805153_1.fastq.gz` and `SRR10805153_2.fastq.gz` in `data/SNU601/`. Together they take about 40 GB. Put the 10x v2 whitelist `737K-august-2016.txt` in `data/reference/`. Allow extra disk space for the BAM, temporary sorting files and intermediate tables.
 
-Set `input.chemistry` to the layout of the **Gene Expression** library. Supply both R1 and R2 for every layout. The published v0.2.9 release supports 3′ v2. The following table describes the development branch.
+Set `input.chemistry` to the layout of the **Gene Expression** library. Supply both R1 and R2 for every layout. The published v0.2.9 release supports 3′ v2. The following table lists the chemistry and transcript-read configurations supported in HaploSwift v0.3.0.
 
 | Library | `input.chemistry` | Cell Ranger 5′ mode | Transcript reads | UMI bases | Barcode whitelist (.txt) |
 | --- | --- | --- | --- | ---: | --- |
