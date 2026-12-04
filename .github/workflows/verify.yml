@@ -131,6 +131,8 @@ jobs:
         run: |
           git diff --exit-code HEAD -- pixi.lock analysis/legacy/pixi.lock analysis/patches/pln_fit_reuse/toolchain/pixi.lock
           mkdir release-assets
+          version="$(awk -F '"' '/^version =/ {print $2; exit}' pixi.toml)"
+          git archive --format=tar.gz --prefix="HaploSwift-$version/" HEAD > "release-assets/HaploSwift-$version.tar.gz"
           cp paper/HaploSwift_manuscript_figures.zip release-assets/
           cp results/ATC2_example/package/figures/consensus_segments.png release-assets/ATC2_consensus_segments.png
           cp paper/benchmarks/records/SHA256SUMS release-assets/BENCHMARK_RECORDS_SHA256SUMS
@@ -199,11 +201,20 @@ jobs:
           else
             test "$tagged_sha" = "$GITHUB_SHA"
           fi
-      - name: Create draft at the verified tag
+      - name: Create release at the verified tag
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v v="${RELEASE_TAG#v}" '/^## / {if (found) exit; found = ($2 == v); next} found {print}' CHANGELOG.md > "$notes"
+          test -s "$notes"
           gh release create "$RELEASE_TAG" release-assets/* --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --draft --title "HaploSwift $RELEASE_TAG" \
-            --notes-file paper/provenance/release_notes.md
+            --verify-tag --draft --title "HaploSwift $RELEASE_TAG" --notes-file "$notes"
+      - name: Publish the requested version
+        if: >-
+          github.event_name == 'push' && github.event.head_commit.message == format('release: publish {0}', steps.release.outputs.tag)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

@@ -2,7 +2,7 @@
 channels = ["conda-forge", "bioconda"]
 name = "haploswift-legacy"
 platforms = ["linux-64"]
-version = "0.2.18"
+version = "0.3.0"
 
 [dependencies]
 python = "3.12.*"

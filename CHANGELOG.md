@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-04)
+
+**Independent inference core and unified production workflow**
+
+- `haploswiftCore::run_haploswift()` is the public R entry point. The CLI uses the same independent core for FASTQ, BAM plus counts, and prepared inputs. On Linux x86-64, install it with `pixi run --locked install-core`.
+- Existing YAML files that omit `engine` now use the standalone core. Select `engine: standard` or `engine: optimized` to replay an older configuration in the isolated Numbat 1.5.2 environment.
+- The FASTQ adapter covers eight 10x chemistry and transcript-read configurations. Real-library validation ranges from phased allele counts to completed inference. The scope for each configuration is listed in [the workflow guide](https://github.com/Chen-Rongchen/HaploSwift/blob/v0.3.0/docs/fastq_workflow.md).
+- The core uses packed binary distances for seed-tree construction, supports separate expression and HMM worker counts, and stops before checkpointing when a grouped HMM result is incomplete.
+- End-to-end validation on the release lineage used the complete SNU601 FASTQ pair (SRR10805153) at commit `10aa26b`. All ten stages completed, including two positive inference rounds. The run evaluated 5,851 of 5,854 filtered cells and reported 41 consensus intervals.
+- The [v0.2.9 paper release](https://github.com/Chen-Rongchen/HaploSwift/releases/tag/v0.2.9) and [frozen benchmark source](https://github.com/Chen-Rongchen/HaploSwift/tree/2dc78fa01711c77d7bea885f43ad5bb06ce90980) remain the references for the published performance measurements.
+
 ## 0.2.19 (unreleased, 2026-12-04)
 
 - Use the standalone core for public YAML configurations by default. Install it with `pixi run --locked install-core` from the repository root.

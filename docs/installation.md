@@ -14,7 +14,7 @@ The installer checks the source archives and builds the standalone R package and
 
 ## Replaying older configurations
 
-The public YAML interface defaults to `engine: standalone` starting in development version 0.2.19. To reproduce an older YAML configuration that omitted the engine, set `engine: standard` explicitly. Select `engine: optimized` for the historical fixed implementation. The CLI runs either historical backend in the separate Numbat 1.5.2 environment. Prepare it from the repository root with:
+The public YAML interface defaults to `engine: standalone` in v0.3.0. To reproduce an older YAML configuration that omitted the engine, set `engine: standard` explicitly. Select `engine: optimized` for the historical fixed implementation. The CLI runs either historical backend in the separate Numbat 1.5.2 environment. Prepare it from the repository root with:
 
 ```bash
 pixi run --locked --manifest-path analysis/legacy/pixi.toml install-legacy

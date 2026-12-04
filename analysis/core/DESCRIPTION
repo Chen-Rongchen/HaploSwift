@@ -1,9 +1,9 @@
 Package: haploswiftCore
-Title: HaploSwift Standalone Inference Core (Development Prototype)
+Title: HaploSwift Standalone Inference Core
 URL: https://github.com/Chen-Rongchen/HaploSwift
-Version: 0.0.5
+Version: 0.3.0
 Authors@R: c(person("Rongchen","Chen",role=c("cre","aut"),email="chen.rongchen@outlook.com"), person("Teng","Gao", email="tgaoteng@gmail.com", role="aut"), person("Ruslan", "Soldatov", email="soldatr@mskcc.org", role="aut"), person("Hirak", "Sarkar", email="hirak_sarkar@hms.harvard.edu", role="aut"), person("Evan", "Biederstedt", email="evan.biederstedt@gmail.com", role="aut"), person("Peter", "Kharchenko", email = "peter_kharchenko@hms.harvard.edu", role = "aut"))
-Description: An experimental standalone build of the HaploSwift inference core, derived from Numbat 1.5.2 (Gao et al. <doi:10.1038/s41587-022-01468-y>).
+Description: Haplotype-aware copy-number, clone and cell-tree inference from single-cell RNA sequencing, derived from Numbat 1.5.2 (Gao et al. <doi:10.1038/s41587-022-01468-y>).
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true

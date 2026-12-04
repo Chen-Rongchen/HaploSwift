@@ -27,6 +27,7 @@ The univariate Poisson–lognormal quadrature in analysis/patches/pln_fit_reuse/
 comes from hahmmr 1.0.0 and retains its MIT license.
 The patch in analysis/patches/nni_branch_lengths/scistreer-1.2.0.patch
 modifies scistreer 1.2.0. The patch and patched scistreer are covered by GPL-3.
+The installer builds patched scistreer locally. The inference core imports its tree functions in the same R process.
 See COPYING and provenance.tsv in the patch directory for the license text and
 the upstream source identifier.
 

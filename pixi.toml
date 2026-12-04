@@ -1,6 +1,6 @@
 [workspace]
 name = "HaploSwift"
-version = "0.2.19"
+version = "0.3.0"
 channels = ["conda-forge", "bioconda"]
 platforms = ["linux-64"]
 

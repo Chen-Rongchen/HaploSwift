@@ -1,6 +1,6 @@
 # Standalone inference core
 
-The development package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands use this package by default. The independent entry point is `haploswiftCore::run_haploswift()`. The earlier development entry point `run_numbat()` remains an alias for existing replay drivers. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
+The R package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands use this package by default. The independent entry point is `haploswiftCore::run_haploswift()`. The earlier development entry point `run_numbat()` remains an alias for existing replay drivers. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
 
 From the repository root on Linux x86-64, install the standalone environment and package:
 
