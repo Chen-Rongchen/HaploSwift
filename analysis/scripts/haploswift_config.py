@@ -89,6 +89,9 @@ def compile_config(public):
         raise ValueError("pln_fit must be reference or reuse")
     reference = public.get("reference", {})
     resources = public.get("resources", {})
+    stage_workers = resources.get("stage_workers", {})
+    if stage_workers and engine != "standalone":
+        raise ValueError("resources.stage_workers requires the standalone core")
     output = public.get("output", {})
     scratch_dir = resources.get("scratch_dir")
     compiled = {
@@ -96,6 +99,7 @@ def compile_config(public):
         # the same identity under the name the manifest and figures use
         "sample_id": public["sample_id"],
         "threads": public.get("threads", resources.get("threads", 16)),
+        "stage_workers": stage_workers,
         "pln_fit": pln_fit,
         "engine": engine,
         "input_mode": mode,

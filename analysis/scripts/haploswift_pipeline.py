@@ -397,7 +397,8 @@ class Pipeline:
                 script = os.path.join(ROOT, "analysis/scripts/run_core.R")
                 return {
                     "cmd": rscript_cmd + ["--vanilla", script, count_rds, allele_rds, cells_file,
-                                          od, str(c["threads"]), str(c.get("seed", 1)), core_inputs["core_version"]],
+                                          od, str(c["threads"]), str(c.get("seed", 1)), core_inputs["core_version"],
+                                          json.dumps(c.get("stage_workers", {}))],
                     "env": {**os.environ, "HAPLOSWIFT_ROOT": ROOT},
                     "checkpoint_inputs": {**core_inputs,
                                           "benchmark": os.environ.get("HAPLOSWIFT_BENCHMARK") == "1",

@@ -38,4 +38,25 @@ haploswiftCore::run_haploswift(
 
 The optional `ncores_exp` and `ncores_hmm` arguments set the worker counts for per-cell expression posteriors and grouped HMMs (including retests), respectively. Both default to `ncores`. For example, use `ncores = 16, ncores_exp = 8, ncores_hmm = 2` to limit these two stages independently. The run log records both settings.
 
+In YAML, set `resources.stage_workers` to override the worker limits for a particular inference round or the final clone summary. For example:
+
+```yaml
+resources:
+  threads: 16
+  stage_workers:
+    round1:
+      expression: 8
+      hmm: 2
+    round2:
+      subtree_bulk: 2
+      clone_bulk: 1
+      expression: 2
+      hmm: 1
+    final:
+      clone_bulk: 2
+      hmm: 1
+```
+
+In R, pass the same nested structure to `stage_workers` as named lists. The round keys also accept `distance`, `tree` and `nni` for pairwise distance calculation, neighbor joining and tree search. Each setting limits workers in that stage. A group calculation can use fewer workers when there are fewer tasks.
+
 Cell identifiers in both inputs must refer to the same cells. The function writes consensus intervals, posterior tables and trees for each completed round. For the bundled help on parameters and outputs, run `help("run_haploswift", package = "haploswiftCore")`. The upstream source archive is `numbat_1.5.2.tar.gz`, SHA-256 `be989544a6ab808d4395fdc251d47a688d8e1a6bde48422b6aa4d60f6c09d748`. The package retains the upstream authors and license in `inst/upstream`. Component licenses and notices are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md).

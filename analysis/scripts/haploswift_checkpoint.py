@@ -58,6 +58,8 @@ def signature(stage, config):
         payload.update(engine="standalone", core_version=config.get("core_version"))
         if stage == "infer":
             payload["prepared_inputs"] = config.get("prepared_inputs")
+            if config.get("stage_workers"):
+                payload["stage_workers"] = config["stage_workers"]
     if stage == "infer" and config.get("benchmark"):
         payload["benchmark"] = True
     if stage == "infer" and "group_hmm_validation" in config:

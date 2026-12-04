@@ -46,6 +46,7 @@ NULL
 #' @param plot_min_depth integer Minimum allele depth to plot in pseudobulk HMM
 #' @param common_diploid logical Whether to find common diploid regions in a group of peusdobulks
 #' @param ncores integer Number of threads to use 
+#' @param stage_workers Named per-round and final worker overrides; see run_haploswift help.
 #' @param ncores_exp Workers for per-cell expression posteriors
 #' @param ncores_hmm Workers for grouped HMMs and their retests
 #' @param ncores_nni integer Number of threads to use for NNI
@@ -76,8 +77,31 @@ run_haploswift = function(
         verbose = TRUE, diploid_chroms = NULL, segs_consensus_fix = NULL, use_loh = NULL, min_genes = 10,
         skip_nj = FALSE, multi_allelic = TRUE, p_multi = 1-alpha, 
         plot = TRUE, check_convergence = FALSE, exclude_neu = TRUE,
-        ncores_exp = ncores, ncores_hmm = ncores
+        ncores_exp = ncores, ncores_hmm = ncores, stage_workers = list()
     ) {
+
+    defaults = list(subtree_bulk = ncores, clone_bulk = ncores, hmm = ncores_hmm,
+                    expression = ncores_exp, distance = ncores, tree = ncores, nni = ncores_nni)
+    final_defaults = defaults[c("clone_bulk", "hmm")]
+    if (length(stage_workers) && (is.null(names(stage_workers)) ||
+        anyDuplicated(names(stage_workers)) || !all(names(stage_workers) %in% c(paste0("round", seq_len(max_iter)), "final")))) {
+        stop("stage_workers must be keyed by inference round or final")
+    }
+    workers_for = function(phase, base) {
+        overrides = stage_workers[[phase]]
+        if (length(overrides)) {
+            valid_count = function(x) is.numeric(x) && length(x) == 1L &&
+                is.finite(x) && x >= 1 && x <= .Machine$integer.max && x == floor(x)
+            if (!is.list(overrides) || is.null(names(overrides)) || anyDuplicated(names(overrides)) ||
+                !all(names(overrides) %in% names(base)) || !all(vapply(overrides, valid_count, logical(1)))) {
+                stop("Invalid stage worker name or count in ", phase)
+            }
+            base[names(overrides)] = overrides
+        }
+        base
+    }
+    round_workers = lapply(paste0("round", seq_len(max_iter)), workers_for, base = defaults)
+    final_workers = workers_for("final", final_defaults)
 
     ######### Setup output folder #########
     dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
@@ -286,7 +310,9 @@ run_haploswift = function(
     ######## Begin iterations ########
     for (i in 1:max_iter) {
 
+        workers = round_workers[[i]]
         log_message(glue('Iteration {i}'), verbose = verbose)
+        log_message(paste("Worker limits:", paste(names(workers), unlist(workers), sep = "=", collapse = ", ")), verbose = verbose)
         log_mem()
 
         subtrees = purrr::keep(subtrees, function(x) x$size > min_cells)
@@ -300,7 +326,7 @@ run_haploswift = function(
                 min_depth = min_depth,
                 nu = nu,
                 segs_loh = segs_loh,
-                ncores = ncores)
+                ncores = workers$subtree_bulk)
 
         # diagnostics
         if (i == 1) {
@@ -319,7 +345,7 @@ run_haploswift = function(
                     min_genes = min_genes,
                     common_diploid = common_diploid,
                     diploid_chroms = diploid_chroms,
-                    ncores = ncores_hmm,
+                    ncores = workers$hmm,
                     verbose = verbose)
 
             fwrite(bulk_subtrees, glue('{out_dir}/bulk_subtrees_{i}.tsv.gz'), sep = '\t')
@@ -350,7 +376,7 @@ run_haploswift = function(
                     diploid_chroms = diploid_chroms, 
                     gamma = gamma,
                     min_LLR = min_LLR,
-                    ncores = ncores_hmm
+                    ncores = workers$hmm
                 )
 
             fwrite(bulk_subtrees, glue('{out_dir}/bulk_subtrees_retest_{i}.tsv.gz'), sep = '\t')
@@ -396,7 +422,7 @@ run_haploswift = function(
                 min_depth = min_depth,
                 nu = nu,
                 segs_loh = segs_loh,
-                ncores = ncores)
+                ncores = workers$clone_bulk)
 
         bulk_clones = bulk_clones %>% 
             run_group_hmms(
@@ -407,7 +433,7 @@ run_haploswift = function(
                 min_genes = min_genes,
                 common_diploid = common_diploid,
                 diploid_chroms = diploid_chroms,
-                ncores = ncores_hmm,
+                ncores = workers$hmm,
                 verbose = verbose,
                 retest = FALSE)
 
@@ -418,7 +444,7 @@ run_haploswift = function(
             use_loh = use_loh,
             min_LLR = min_LLR,
             diploid_chroms = diploid_chroms,
-            ncores = ncores_hmm)
+            ncores = workers$hmm)
         
         fwrite(bulk_clones, glue('{out_dir}/bulk_clones_{i}.tsv.gz'), sep = '\t')
 
@@ -449,7 +475,7 @@ run_haploswift = function(
             segs_loh = segs_loh,
             gtf = gtf,
             sc_refs = sc_refs,
-            ncores = ncores_exp)
+            ncores = workers$expression)
 
         haplotype_post = get_haplotype_post(
             bulk_subtrees,
@@ -520,7 +546,7 @@ run_haploswift = function(
         )
 
         # contruct initial tree
-        dist_mat = parallelDist::parDist(rbind(P, 'outgroup' = 0), threads = ncores)
+        dist_mat = parallelDist::parDist(rbind(P, 'outgroup' = 0), threads = workers$distance)
 
         treeUPGMA = upgma(dist_mat) %>%
             ape::root(outgroup = 'outgroup') %>%
@@ -534,7 +560,7 @@ run_haploswift = function(
 
         # note that dist_mat gets modified by NJ
         if(!skip_nj){
-            treeNJ = core_nj(dist_mat, ncores) %>%
+            treeNJ = core_nj(dist_mat, workers$tree) %>%
                 ape::root(outgroup = 'outgroup') %>%
                 ape::drop.tip('outgroup') %>%
                 reorder(order = 'postorder')
@@ -554,7 +580,7 @@ run_haploswift = function(
         log_mem()
 
         # maximum likelihood tree search with NNI
-        tree_list = perform_nni(tree_init, P, ncores = ncores_nni, eps = eps, max_iter = max_nni)
+        tree_list = perform_nni(tree_init, P, ncores = workers$nni, eps = eps, max_iter = max_nni)
         saveRDS(tree_list, glue('{out_dir}/tree_list_{i}.rds'))
         treeML = tree_list[[length(tree_list)]]
         saveRDS(treeML, glue('{out_dir}/treeML_{i}.rds'))
@@ -625,6 +651,7 @@ run_haploswift = function(
     }
 
     # Output final subclone bulk profiles - logic can be simplified
+    log_message(paste("Final worker limits:", paste(names(final_workers), unlist(final_workers), sep = "=", collapse = ", ")), verbose = verbose)
     bulk_clones = make_group_bulks(
         groups = Filter(function(x) is.null(x$size) || length(x$size) != 1L || isTRUE(x$size > min_cells), clones),
         count_mat = count_mat,
@@ -634,7 +661,7 @@ run_haploswift = function(
         min_depth = min_depth,
         nu = nu,
         segs_loh = segs_loh,
-        ncores = ncores)
+        ncores = final_workers$clone_bulk)
 
     bulk_clones = bulk_clones %>% 
         run_group_hmms(
@@ -645,7 +672,7 @@ run_haploswift = function(
             min_genes = min_genes,
             common_diploid = FALSE,
             diploid_chroms = diploid_chroms,
-            ncores = ncores_hmm,
+            ncores = final_workers$hmm,
             verbose = verbose,
             retest = FALSE)
 
@@ -656,7 +683,7 @@ run_haploswift = function(
         use_loh = use_loh,
         min_LLR = min_LLR,
         diploid_chroms = diploid_chroms,
-        ncores = ncores_hmm)
+        ncores = final_workers$hmm)
     
     fwrite(bulk_clones, glue('{out_dir}/bulk_clones_final.tsv.gz'), sep = '\t')
 

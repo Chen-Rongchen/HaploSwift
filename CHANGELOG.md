@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (unreleased, 2026-12-04)
+
+- Set standalone inference worker limits by round and stage in the R API or YAML configuration. Changing these limits invalidates the inference checkpoint. The CLI filters prepared inputs before entering the core so it can release unused input objects.
+
 ## 0.3.0 (2026-12-04)
 
 **Independent inference core and unified production workflow**

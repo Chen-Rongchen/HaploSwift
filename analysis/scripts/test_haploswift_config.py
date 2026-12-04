@@ -1,3 +1,4 @@
+import json
 import gzip
 import tempfile
 import unittest
@@ -46,6 +47,13 @@ class PublicConfigTest(unittest.TestCase):
                 self.assertEqual(independent["core_version"], signed["core_version"])
                 self.assertNotEqual(signature(stage, independent),
                                     signature(stage, independent | {"engine": "fixed_v02"}))
+            workers = {"round2": {"clone_bulk": 1, "expression": 2}}
+            public.setdefault("resources", {})["stage_workers"] = workers
+            limited = compile_config(public)
+            limited_spec, _ = Pipeline(limited).spec("infer")
+            self.assertEqual(json.loads(limited_spec["cmd"][-1]), workers)
+            self.assertNotEqual(signature("infer", signed),
+                                signature("infer", limited | limited_spec["checkpoint_inputs"]))
             Path(tmp, "cells").write_text("new cell selection")
             changed, _ = pipeline.spec("infer")
             self.assertNotEqual(signature("infer", signed), signature("infer", cfg | changed["checkpoint_inputs"]))

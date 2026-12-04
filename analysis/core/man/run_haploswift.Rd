@@ -47,7 +47,8 @@ run_haploswift(
   check_convergence = FALSE,
   exclude_neu = TRUE,
   ncores_exp = ncores,
-  ncores_hmm = ncores
+  ncores_hmm = ncores,
+  stage_workers = list()
 )
 }
 \arguments{
@@ -100,6 +101,8 @@ run_haploswift(
 \item{min_overlap}{numeric Minimum CNV overlap threshold}
 
 \item{ncores}{integer Number of threads to use}
+
+\item{stage_workers}{Named list of worker overrides for round1, round2, subsequent rounds or final. Round stages are subtree_bulk, clone_bulk, hmm, expression, distance, tree and nni. The final stage accepts clone_bulk and hmm. Unspecified limits inherit the existing core settings.}
 
 \item{ncores_exp}{Worker count for the per-cell expression posterior. Defaults to ncores.}
 
