@@ -1,5 +1,4 @@
 sample_id: ATC2
-engine: optimized
 seed: 1
 input:
   mode: infer

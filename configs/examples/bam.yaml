@@ -1,6 +1,5 @@
 sample_id: SNU601_full
 seed: 1
-engine: optimized
 
 input:
   mode: bam

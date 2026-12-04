@@ -1,13 +1,12 @@
 # FASTQ and BAM workflows
 
-Use [Pixi](https://pixi.sh/) on Linux x86-64. For the independent production candidate, select `engine: standalone` and follow the [standalone installation and CLI instructions](standalone_core.md). The examples below select `engine: optimized`. Before the first run with this backend, install the dependencies and build the backend from the repository root.
+Install the standalone core once on Linux x86-64. All three input paths use it by default.
 
 ```bash
-pixi install
-pixi run bash analysis/scripts/install_optimized.sh
+pixi run --locked install-core
 ```
 
-The installer verifies the SHA-256 of the upstream source and program archives, then builds and registers the local backend. Run records identify `optimized` as its internal implementation, `fixed_v02`. Configurations that omit `engine` use `standard`. If the standard engine needs `GenomeInfoDbData`, follow the [annotation data instructions](../paper/benchmarks/legacy_snu601.md#annotation-data).
+For explicit historical backends, see [Installation](installation.md#replaying-older-configurations).
 
 ## Prepare shared references
 
@@ -125,6 +124,6 @@ pixi run haploswift infer --config configs/examples/infer.yaml
 
 ## Check the results
 
-The example saves two inference rounds in `numbat/` and writes CNV intervals, classifications, clones, trees and figures to `package/`. Check `package/run/manifest.json` for run status, evaluated cell counts and delivery completeness. Keep the same configuration and output directory to resume. Set a new output directory for a fresh optimized inference run.
+The example saves two inference rounds in `numbat/` and writes CNV intervals, classifications, clones, trees and figures to `package/`. Check `package/run/manifest.json` for run status, evaluated cell counts and delivery completeness. Keep the same configuration and output directory to resume. Set a new output directory for a fresh inference run.
 
 The formal paper benchmark starts from frozen expression and phased allele counts. The [legacy benchmark](../paper/benchmarks/legacy_snu601.md) describes the earlier three-arm SNU601 comparison.

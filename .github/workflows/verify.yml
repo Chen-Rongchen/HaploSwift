@@ -25,7 +25,8 @@ jobs:
           pixi-version: v0.76.2
           run-install: false
       - run: pixi run --locked smoke
-      - run: pixi run --locked test
+      - run: pixi lock --check --manifest-path analysis/legacy/pixi.toml
+      - run: pixi run --locked --manifest-path analysis/legacy/pixi.toml install-legacy
       - run: pixi run --locked test-native
 
   standalone-core:
@@ -39,16 +40,16 @@ jobs:
         with:
           pixi-version: v0.76.2
           run-install: false
-      - run: pixi lock --check --manifest-path analysis/core/pixi.toml
-      - run: pixi run --locked --manifest-path analysis/core/pixi.toml install-core
-      - run: pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla analysis/core/check_group_hmms.R
+      - run: pixi lock --check
+      - run: pixi run --locked install-core
+      - run: pixi run --locked test
+      - run: pixi run --locked Rscript --vanilla analysis/core/check_group_hmms.R
       - name: Run standalone ATC2 regression
         run: |
           bash examples/ATC2/fetch.sh
-          pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla examples/ATC2/prepare.R
-          sed 's/^engine: optimized$/engine: standalone/' examples/ATC2/infer.yaml > "$RUNNER_TEMP/atc2-standalone.yaml"
-          pixi run --locked --manifest-path analysis/core/pixi.toml haploswift run --config "$RUNNER_TEMP/atc2-standalone.yaml" --outdir results/ATC2_standalone --no-plots
-          pixi run --locked --manifest-path analysis/core/pixi.toml Rscript --vanilla - <<'RS'
+          pixi run --locked Rscript --vanilla examples/ATC2/prepare.R
+          pixi run --locked haploswift run --config examples/ATC2/infer.yaml --outdir results/ATC2_standalone --no-plots
+          pixi run --locked Rscript --vanilla - <<'RS'
           stopifnot(!requireNamespace("numbat", quietly = TRUE))
           library(data.table)
           library(digest)
@@ -93,7 +94,7 @@ jobs:
       - run: pixi install --locked
       - run: pixi run --locked example-atc2
       - run: pixi run --locked verify-atc2
-      - name: Verify optimized provenance
+      - name: Verify standalone provenance
         run: |
           pixi run python analysis/scripts/verify_package.py \
             --package results/ATC2_example/package \
@@ -106,13 +107,19 @@ jobs:
           version = tomllib.loads(Path("pixi.toml").read_text())["workspace"]["version"]
           manifest = json.loads(Path("results/ATC2_example/package/run/manifest.json").read_text())
           expected = {
-              "engine": "optimized", "implementation": "fixed_v02",
-              "haploswift_version": version, "numbat_version": "1.5.2",
+              "engine": "standalone", "implementation": "standalone",
+              "haploswift_version": version, "core_version": next(line.split()[1] for line in Path("analysis/core/DESCRIPTION").read_text().splitlines() if line.startswith("Version:")),
               "completed_round": 2,
           }
           assert all(manifest["inference"][key] == value for key, value in expected.items())
           assert manifest["delivery_mode"] == "full" and manifest["delivery_complete"]
           PY
+      - name: Replay ATC2 in the legacy environment
+        run: |
+          pixi run --locked --manifest-path analysis/legacy/pixi.toml install-legacy
+          { echo 'engine: optimized'; cat examples/ATC2/infer.yaml; } > "$RUNNER_TEMP/atc2-legacy.yaml"
+          pixi run --locked haploswift run --config "$RUNNER_TEMP/atc2-legacy.yaml" --outdir results/ATC2_legacy
+          pixi run --locked Rscript --vanilla examples/ATC2/verify.R results/ATC2_legacy
       - name: Verify and render paper figures
         run: |
           (cd paper/benchmarks/records && sha256sum --check SHA256SUMS)
@@ -122,7 +129,7 @@ jobs:
           (cd paper/figures && bash package.sh)
       - name: Build release archive
         run: |
-          git diff --exit-code HEAD -- pixi.lock analysis/patches/pln_fit_reuse/toolchain/pixi.lock
+          git diff --exit-code HEAD -- pixi.lock analysis/legacy/pixi.lock analysis/patches/pln_fit_reuse/toolchain/pixi.lock
           mkdir release-assets
           cp paper/HaploSwift_manuscript_figures.zip release-assets/
           cp results/ATC2_example/package/figures/consensus_segments.png release-assets/ATC2_consensus_segments.png

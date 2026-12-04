@@ -1,6 +1,6 @@
 # Output files
 
-A complete run writes the inference rounds to `numbat/` and publishes the final delivery to `package/`. The default Numbat 1.5.2 settings run two rounds. Paths below are relative to the run output directory.
+A complete run writes the inference rounds to `numbat/` and publishes the final delivery to `package/`. The default inference settings run two rounds. Paths below are relative to the run output directory.
 
 | File | Use |
 | --- | --- |
@@ -15,7 +15,7 @@ A complete run writes the inference rounds to `numbat/` and publishes the final 
 
 `NOT_EVALUATED` marks a listed cell without the information needed for an exported per-cell call, for example where phased allele evidence is absent. Treat such a cell as missing when counting classifications. Clone IDs identify groups within a run. Compare cells assigned to each group when matching clones across runs.
 
-Check `sample_status`, `n_evaluated_cells`, `n_not_evaluated`, `table_export_complete`, `plot_status` and `delivery_complete` in the manifest. For new inference runs, the `inference` object carries the engine, software version and `completed_round` recorded after successful inference. Export and figures use that round. The optimized engine verifies Numbat 1.5.2 and records native signatures in `profile/fixed_functions.tsv` and `profile/fixed_binaries.tsv`. Historical exports may lack the `inference` object.
+Check `sample_status`, `n_evaluated_cells`, `n_not_evaluated`, `table_export_complete`, `plot_status` and `delivery_complete` in the manifest. For new inference runs, the `inference` object carries the engine, software version and `completed_round` recorded after successful inference. Export and figures use that round. The standalone engine records the installed core version. The historical optimized engine verifies Numbat 1.5.2 and records native signatures in `profile/fixed_functions.tsv` and `profile/fixed_binaries.tsv`. Historical exports may lack the `inference` object.
 
 The manifest declares `delivery_mode`. The `data` mode applies to `--no-plots` runs and standalone `haploswift export`. It requires the exported tables and any requested inputs copied to the package. The `full` mode also requires the six PDF and PNG files and their plotting provenance. The figures stage registers these files and updates the delivery to `full`.
 
@@ -47,6 +47,6 @@ When Numbat returns normally after LLR or entropy filtering removes the availabl
 
 `profile/inference_status.json` records `SUCCESS` and `completed_round` after Numbat returns successfully and the inference result has been written. An interrupted run returns a failure and leaves no success record. Retrying inference archives any previous inference files and logs in a `previous-inference-*` directory.
 
-In ordinary optimized runs, permitted PLN reference fallbacks are recorded in `profile/pln_fit_summary.tsv` and `pln_fallbacks` in the status. Experimental runs can opt into `HAPLOSWIFT_BENCHMARK=1` to require two rounds and enforce the optimized benchmark's handoff and zero-fallback checks.
+In historical optimized runs, permitted PLN reference fallbacks are recorded in `profile/pln_fit_summary.tsv` and `pln_fallbacks` in the status. Experimental runs can opt into `HAPLOSWIFT_BENCHMARK=1` to require two rounds and enforce the optimized benchmark's handoff and zero-fallback checks.
 
 `benchmark.tsv` provides diagnostics for the current run. The stage PSS columns use live process-tree samples in `logs/<stage>/profile/tree_pss.tsv`. Each sample counts a process by PID and start time. The formal paper measurements and their separate collection method are documented in the [benchmark records](../paper/benchmarks/README.md).

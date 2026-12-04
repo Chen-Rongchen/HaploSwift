@@ -10,7 +10,7 @@ class CheckpointTest(unittest.TestCase):
     def test_pln_fit_keeps_legacy_signature_and_invalidates_inference(self):
         from haploswift_config import compile_config
         public = {"input": {"mode": "infer", "count_rds": "c", "allele_rds": "a", "cells": "b"},
-                  "output": {"directory": "out"}, "sample_id": "S"}
+                  "output": {"directory": "out"}, "sample_id": "S", "engine": "standard"}
         default = compile_config(public)
         self.assertEqual(default["pln_fit"], "reference")
         selected = compile_config(dict(public, pln_fit="reuse"))

@@ -77,7 +77,7 @@ def compile_config(public):
     chemistry = inputs.get("chemistry")
     if mode == "fastq" and chemistry not in FASTQ_LAYOUTS:
         raise ValueError(f"FASTQ input requires one of: {', '.join(FASTQ_LAYOUTS)}")
-    engine = public.get("engine", "standard")
+    engine = public.get("engine", "standalone")
     if engine == "optimized":
         engine = "fixed_v02"
     if engine not in ("standard", "fixed_v02", "standalone"):

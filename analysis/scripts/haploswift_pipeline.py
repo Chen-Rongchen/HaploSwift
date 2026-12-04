@@ -207,14 +207,17 @@ class Pipeline:
                 path.rename(backup / path.name)
             log(f"infer: previous files saved in {backup}")
 
+    def rscript_command(self, standalone):
+        override = self.cfg.get("rscript")
+        if override:
+            return [override] if os.path.isfile(override) else shlex.split(override)
+        manifest = "pixi.toml" if standalone else "analysis/legacy/pixi.toml"
+        return ["pixi", "run", "--locked", "--manifest-path", os.path.join(ROOT, manifest), "Rscript"]
+
     def spec(self, stage):
         c, od, lb = self.cfg, self.outdir, self.label
-        rscript = c.get("rscript", "pixi run Rscript")
-        rscript_cmd = [rscript] if os.path.isfile(rscript) else shlex.split(rscript)
         standalone = c.get("engine") == "standalone"
-        if standalone and not c.get("rscript"):
-            manifest = os.path.join(ROOT, "analysis/core/pixi.toml")
-            rscript_cmd = ["pixi", "run", "--locked", "--manifest-path", manifest, "Rscript"]
+        rscript_cmd = self.rscript_command(standalone)
         # Find BAM and barcodes in the current STARsolo output when omitted.
         c = dict(c)
         if not c.get("bam") or not c.get("barcodes"):
@@ -488,6 +491,8 @@ class Pipeline:
                     if (not outcome or outcome["status"] != "SUCCESS"
                             or outcome["completed_round"] != m.get("inference", {}).get("completed_round")):
                         return None, "figures require the successful inference round recorded by export"
+                # Earlier ATC2 packages use plots from the legacy R package.
+                rscript_cmd = self.rscript_command(m.get("inference", {}).get("implementation") == "standalone")
                 figures_pending = (m.get("plot_status") != "success"
                                    or not m.get("figure_provenance"))
             # plot_deliverables.R takes three POSITIONAL args, then register the

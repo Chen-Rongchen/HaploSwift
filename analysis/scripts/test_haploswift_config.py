@@ -14,14 +14,14 @@ class PublicConfigTest(unittest.TestCase):
         path = Path(ROOT) / "configs" / "examples" / filename
         return parse_simple_yaml(path.read_text())
 
-    def test_optimized_examples_compile(self):
+    def test_examples_use_standalone(self):
         root = Path(ROOT)
         examples = sorted((root / "configs" / "examples").glob("*.yaml"))
         examples += sorted((root / "examples").rglob("*.yaml"))
         for path in examples:
             with self.subTest(filename=path.relative_to(root)):
                 cfg = compile_config(parse_simple_yaml(path.read_text()))
-                self.assertEqual(cfg["engine"], "fixed_v02")
+                self.assertEqual(cfg["engine"], "standalone")
                 self.assertEqual(cfg["pln_fit"], "reuse")
 
     def test_standalone_inference_inputs_and_checkpoint(self):
@@ -125,10 +125,16 @@ class PublicConfigTest(unittest.TestCase):
 
     def test_existing_engine_choices_still_compile(self):
         public = self.example("infer.yaml")
-        del public["engine"]
+        public["engine"] = "standard"
         self.assertEqual(compile_config(public)["engine"], "standard")
-        public["engine"] = "fixed_v02"
-        self.assertEqual(compile_config(public)["pln_fit"], "reuse")
+        for engine in ("optimized", "fixed_v02"):
+            public["engine"] = engine
+            cfg = compile_config(public)
+            self.assertEqual((cfg["engine"], cfg["pln_fit"]), ("fixed_v02", "reuse"))
+            with tempfile.TemporaryDirectory() as tmp:
+                cfg["outdir"] = tmp
+                cmd = Pipeline(cfg).spec("infer")[0]["cmd"]
+                self.assertIn(str(Path(ROOT, "analysis/legacy/pixi.toml")), cmd)
 
     def test_bam_requires_expression_counts(self):
         public = self.example("bam.yaml")

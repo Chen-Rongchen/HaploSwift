@@ -2,7 +2,7 @@
 
 HaploSwift orchestrates and builds on third-party software installed via Pixi:
 
-- Numbat (MIT) - https://github.com/kharchenkolab/numbat
+- Numbat (MIT; source for the independent core, installed as an R dependency only in the legacy environment) - https://github.com/kharchenkolab/numbat
 - hahmmr 1.0.0 (MIT) - https://github.com/kharchenkolab/hahmmr
 - CCPhylo 0.9.2 (Apache-2.0) - https://bitbucket.org/genomicepidemiology/ccphylo
 - scistreer 1.2.0 (GPL-3) - https://cran.r-project.org/package=scistreer

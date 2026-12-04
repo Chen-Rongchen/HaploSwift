@@ -18,9 +18,9 @@ pixi run smoke
 pixi run example-atc2
 ```
 
-The example downloads the inputs, builds the optimized backend, completes two inference rounds, renders the figures and checks the scientific outputs. Results are written to `results/ATC2_example/`. [ATC2 tutorial with an example result](docs/quickstart.md)
+The example downloads the inputs, installs the standalone core, completes two inference rounds, renders the figures and checks the scientific outputs. Results are written to `results/ATC2_example/`. [ATC2 tutorial with an example result](docs/quickstart.md)
 
-The independent R core accepts prepared counts and phased alleles. Select `engine: standalone` to use it from the CLI with prepared inputs, BAMs or FASTQs. [Standalone installation and usage](docs/standalone_core.md)
+The independent R core accepts prepared counts and phased alleles. The CLI uses this core by default for prepared inputs, BAMs and FASTQs. [Standalone installation and usage](docs/standalone_core.md)
 
 ## Run your own sample
 
@@ -30,7 +30,7 @@ The independent R core accepts prepared counts and phased alleles. Select `engin
 | Indexed BAM, expression RDS and matching barcodes | `haploswift run` | [BAM input](configs/examples/bam.yaml) |
 | 10x Gene Expression R1 and R2 FASTQs | `haploswift run` | [FASTQ input](configs/examples/snu601.yaml) |
 
-Use `pixi run haploswift` to invoke the CLI. The examples explicitly select `engine: optimized`. [Installation](docs/installation.md) · [Input formats](docs/inputs.md) · [Commands](docs/commands.md) · [Output files](docs/outputs.md) · [Troubleshooting](docs/troubleshooting.md)
+Use `pixi run haploswift` to invoke the CLI. [Installation](docs/installation.md) · [Input formats](docs/inputs.md) · [Commands](docs/commands.md) · [Output files](docs/outputs.md) · [Troubleshooting](docs/troubleshooting.md)
 
 ## Reproduce results
 
@@ -38,7 +38,7 @@ Use `pixi run haploswift` to invoke the CLI. The examples explicitly select `eng
 - `pixi run test-native` checks the numerical kernels, inference termination and Eagle2 workflow.
 - `pixi run plot-paper` redraws the paper figures from the checked-in source tables. [Figure sources](paper/figures/README.md)
 - The [benchmark record](paper/benchmarks/README.md) lists the frozen engine, input hashes, schedules and measurement tables.
-- [Release verification](.github/workflows/verify.yml) checks both Pixi lock files and the optimized backend.
+- [Release verification](.github/workflows/verify.yml) checks the locked environments and the ATC2 results.
 
 ## Citation
 

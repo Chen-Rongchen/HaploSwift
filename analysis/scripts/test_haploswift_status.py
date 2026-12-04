@@ -126,6 +126,20 @@ class InferenceStatusTest(unittest.TestCase):
             pipeline.inference_status_path.write_text('{"status":"SUCCESS","completed_round":1}')
             self.assertIsNotNone(pipeline.spec("figures")[0])
 
+    def test_redraw_selects_runtime_from_existing_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pipeline = Pipeline({"outdir": tmp, "label": "test", "threads": 2, "engine": "standalone"})
+            manifest = Path(tmp, "package/run/manifest.json")
+            manifest.parent.mkdir(parents=True)
+            for inference, environment in [
+                ({}, "analysis/legacy/pixi.toml"),
+                ({"implementation": "fixed_v02"}, "analysis/legacy/pixi.toml"),
+                ({"implementation": "standalone"}, "pixi.toml"),
+            ]:
+                manifest.write_text(json.dumps({"inference": inference}))
+                command = pipeline.spec("figures")[0]["cmd"]
+                self.assertEqual(command[command.index("--manifest-path") + 1], str(Path(ROOT, environment)))
+
     def test_all_entry_modes_reject_hg19(self):
         for name in ("snu601.yaml", "bam.yaml", "infer.yaml"):
             public = parse_simple_yaml((Path(ROOT) / "configs/examples" / name).read_text())

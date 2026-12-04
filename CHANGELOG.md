@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.19 (unreleased, 2026-12-04)
+
+- Use the standalone core for public YAML configurations by default. Install it with `pixi run --locked install-core` from the repository root.
+- Run explicitly selected `standard` and `optimized` engines in the separate legacy Pixi environment with the previous dependency lock. Historical pipeline JSON files retain their backend selection.
+
 ## 0.2.18 (unreleased, 2026-12-04)
 
 - Add `engine: standalone` for FASTQ, BAM and prepared inputs. SNP preparation and inference use the independent core. The CLI records the installed core version and uses the same environment for export and plots.
