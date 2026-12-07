@@ -10,7 +10,7 @@ struct My_fparams {
    double fac;
 };
 
-double maxf(int x, double my, double sig){
+inline double maxf(int x, double my, double sig){
    double d,z;
    z=0;
    d=100;
@@ -25,7 +25,7 @@ double maxf(int x, double my, double sig){
    return(z);
 }
 
-double upper(int x, double m, double my, double sig){
+inline double upper(int x, double m, double my, double sig){
    double d,z,mf;
    mf = (x-1)*m-exp(m)-0.5/sig*((m-my)*(m-my));
    z = m+20;
@@ -41,7 +41,7 @@ double upper(int x, double m, double my, double sig){
    return(z);
 }
 
-double lower(int x, double m, double my, double sig) {
+inline double lower(int x, double m, double my, double sig) {
    double d,z,mf;
    mf = (x-1)*m-exp(m)-0.5/sig*((m-my)*(m-my));
    z = m-20;
@@ -57,11 +57,11 @@ double lower(int x, double m, double my, double sig) {
    return(z);
 }
 
-double my_f(double z, int x, double my, double sig, double fac) {
+inline double my_f(double z, int x, double my, double sig, double fac) {
    return exp(z*x-exp(z)-0.5/sig*((z-my)*(z-my))-fac);
 }
 
-void my_f_vec(double *z, int n, void *p){
+inline void my_f_vec(double *z, int n, void *p){
    struct My_fparams *params = (struct My_fparams *)p;
    int x      = (params->x);
    double sig = (params->sig);
@@ -73,7 +73,7 @@ void my_f_vec(double *z, int n, void *p){
    return;
 }
 
-double poilog(int x, double my, double sig) {
+inline double poilog(int x, double my, double sig) {
    double a, b, m, fac, val;
    double result, abserr;
    int last, neval, ier;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2 (2026-12-07)
+
+- Include balanced deletion (`bdel`) in fine-state calls and heatmaps. Report relative total dosage by marginalizing genotype probabilities. Skip missing allelic observations before likelihood aggregation.
+- Reuse adaptive integration results for the PLN baseline objective and gradient. Fit continuous segment doses by bounded Brent optimization with explicit endpoint checks. Compute clone posteriors in blocks of cells.
+- The combined core completed two rounds on 15,314 melanoma cells in 79.22 minutes under a 24 GiB cgroup limit with zero swap and no OOM. Inference peak PSS was 21.48 GiB. Earlier single runs on this workload took 95.74 minutes with the fused gradient and 135.65 minutes with the phase-two baseline. Relative dosage calls and clone assignments matched the fused-gradient run in both rounds.
+- This release also includes the per-round worker controls recorded below.
+
 ## 0.3.1 (unreleased, 2026-12-04)
 
 - Set standalone inference worker limits by round and stage in the R API or YAML configuration. Changing these limits invalidates the inference checkpoint. The CLI filters prepared inputs before entering the core so it can release unused input objects.

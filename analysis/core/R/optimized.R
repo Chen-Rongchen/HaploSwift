@@ -139,3 +139,5 @@ core_numeric <- new.env(parent=emptyenv())
 l_lnpois <- function(Y_obs, lambda_ref, d, mu, sig, phi=1) {
     core_numeric$score(Y_obs, lambda_ref, d, mu, sig, phi)
 }
+
+cell_core_fit <- make_pln_reuse(function(y,ref,d){ z<-fit_moments(y,ref,d); if(!z$converged) stop('Baseline optimization did not converge'); z }, original=core_fit)

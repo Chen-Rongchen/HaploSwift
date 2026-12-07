@@ -37,6 +37,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// clone_block
+Rcpp::NumericMatrix clone_block(Rcpp::IntegerVector cells, Rcpp::IntegerVector events, Rcpp::NumericVector abnormal, Rcpp::NumericVector normal, Rcpp::LogicalMatrix carries, int block_size);
+RcppExport SEXP _haploswiftCore_clone_block(SEXP cellsSEXP, SEXP eventsSEXP, SEXP abnormalSEXP, SEXP normalSEXP, SEXP carriesSEXP, SEXP block_sizeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type events(eventsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type abnormal(abnormalSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type normal(normalSEXP);
+    Rcpp::traits::input_parameter< Rcpp::LogicalMatrix >::type carries(carriesSEXP);
+    Rcpp::traits::input_parameter< int >::type block_size(block_sizeSEXP);
+    rcpp_result_gen = Rcpp::wrap(clone_block(cells, events, abnormal, normal, carries, block_size));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fit_pln_reuse
 Rcpp::List fit_pln_reuse(std::vector<int> y, std::vector<double> ref, double depth);
 RcppExport SEXP _haploswiftCore_fit_pln_reuse(SEXP ySEXP, SEXP refSEXP, SEXP depthSEXP) {
@@ -59,6 +75,34 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::StringVector >::type letters(lettersSEXP);
     Rcpp::traits::input_parameter< int >::type nchar(ncharSEXP);
     rcpp_result_gen = Rcpp::wrap(roman2int_internal(letters, nchar));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fit_moments
+Rcpp::List fit_moments(std::vector<int> y, std::vector<double> ref, double depth);
+RcppExport SEXP _haploswiftCore_fit_moments(SEXP ySEXP, SEXP refSEXP, SEXP depthSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::vector<int> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type ref(refSEXP);
+    Rcpp::traits::input_parameter< double >::type depth(depthSEXP);
+    rcpp_result_gen = Rcpp::wrap(fit_moments(y, ref, depth));
+    return rcpp_result_gen;
+END_RCPP
+}
+// check_objective
+Rcpp::NumericVector check_objective(std::vector<int> y, std::vector<double> ref, double depth, double mu, double sigma);
+RcppExport SEXP _haploswiftCore_check_objective(SEXP ySEXP, SEXP refSEXP, SEXP depthSEXP, SEXP muSEXP, SEXP sigmaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< std::vector<int> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type ref(refSEXP);
+    Rcpp::traits::input_parameter< double >::type depth(depthSEXP);
+    Rcpp::traits::input_parameter< double >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< double >::type sigma(sigmaSEXP);
+    rcpp_result_gen = Rcpp::wrap(check_objective(y, ref, depth, mu, sigma));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -122,8 +166,11 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_haploswiftCore_make_allele_lik_ctx_cpp", (DL_FUNC) &_haploswiftCore_make_allele_lik_ctx_cpp, 4},
     {"_haploswiftCore_allele_loglik_cpp", (DL_FUNC) &_haploswiftCore_allele_loglik_cpp, 2},
+    {"_haploswiftCore_clone_block", (DL_FUNC) &_haploswiftCore_clone_block, 6},
     {"_haploswiftCore_fit_pln_reuse", (DL_FUNC) &_haploswiftCore_fit_pln_reuse, 3},
     {"_haploswiftCore_roman2int_internal", (DL_FUNC) &_haploswiftCore_roman2int_internal, 2},
+    {"_haploswiftCore_fit_moments", (DL_FUNC) &_haploswiftCore_fit_moments, 3},
+    {"_haploswiftCore_check_objective", (DL_FUNC) &_haploswiftCore_check_objective, 5},
     {"_haploswiftCore_pln_logp_b1_fast", (DL_FUNC) &_haploswiftCore_pln_logp_b1_fast, 5},
     {"_haploswiftCore_pln_logp_b1", (DL_FUNC) &_haploswiftCore_pln_logp_b1, 5},
     {"_haploswiftCore_pln_loglik_b1", (DL_FUNC) &_haploswiftCore_pln_loglik_b1, 5},

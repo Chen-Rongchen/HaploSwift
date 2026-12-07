@@ -1048,7 +1048,7 @@ fill_neu_segs = function(segs_consensus, segs_neu) {
 #' @param allele_post dataframe Allele posteriors
 #' @return dataframe Clone posteriors
 #' @keywords internal
-get_clone_post = function(gtree, exp_post, allele_post) {
+original_clone_scores = function(gtree, exp_post, allele_post) {
 
     clones = gtree %>%
         activate(nodes) %>%
@@ -1231,7 +1231,7 @@ get_exp_likelihoods = function(exp_counts, diploid_chroms = NULL, use_loh = FALS
             exp_counts_diploid = exp_counts %>% filter(!loh) %>% filter(cnv_state %in% ref_states)
         }
 
-        fit = exp_counts_diploid %>% {core_fit(.$Y_obs, .$lambda_ref, depth_obs)}
+        fit = exp_counts_diploid %>% {cell_core_fit(.$Y_obs, .$lambda_ref, depth_obs)}
         mu = fit[1]
         sigma = fit[2]
     }
@@ -1241,7 +1241,10 @@ get_exp_likelihoods = function(exp_counts, diploid_chroms = NULL, use_loh = FALS
         group_by(CHROM, seg, cnv_state) %>%
         summarise(
             n = n(),
-            phi_mle = calc_phi_mle_lnpois(Y_obs, lambda_ref, depth_obs, mu, sigma, lower = 0.1, upper = 10),
+            dose_result = list(dose_fit(Y_obs, lambda_ref, depth_obs, mu, sigma)),
+            phi_mle = dose_result[[1]]$phi,
+            dose_status = dose_result[[1]]$status,
+            dose_loglik_span = dose_result[[1]]$span,
             l11 = l_lnpois(Y_obs, lambda_ref, depth_obs, mu, sigma, phi = 1),
             l20 = l11,
             l10 = l_lnpois(Y_obs, lambda_ref, depth_obs, mu, sigma, phi = 0.5),
@@ -1255,7 +1258,7 @@ get_exp_likelihoods = function(exp_counts, diploid_chroms = NULL, use_loh = FALS
             .groups = 'drop'
         )
         
-    return(res)
+    return(select(res,-dose_result))
 }
 
 #' get the single cell expression dataframe
@@ -1441,6 +1444,13 @@ get_exp_post = function(segs_consensus, count_mat, gtf, lambdas_ref, sc_refs = N
 #' @return dataframe Posteriors
 #' @keywords internal
 compute_posterior = function(PL) {
+    # 所有等位观测都缺失时，为模态连接返回具有同一字段的空表。
+    if (nrow(PL) == 0L) {
+        for (field in c("Z_amp","Z_loh","Z_del","Z_bamp","Z_bdel","Z_n","Z","Z_cnv",
+                        "p_amp","p_neu","p_del","p_loh","p_bamp","p_bdel","logBF","p_cnv","p_n"))
+            PL[[field]] = numeric()
+        return(PL)
+    }
     PL %>% 
     rowwise() %>%
     mutate(
@@ -1534,7 +1544,12 @@ get_allele_post = function(df_allele, haplotypes, segs_consensus) {
         ungroup() %>%
         filter(inter_snp_dist > 250 | is.na(inter_snp_dist))
     
+    if (any(is.nan(allele_counts$AD)) || any(is.nan(allele_counts$DP)))
+        stop("NaN in allele counts")
+
     allele_post = allele_counts %>%
+        # 无法定向或缺计数的观测不进入等位似然；同段可用观测继续参与。
+        filter(!is.na(haplo_post), !is.na(AD), !is.na(DP)) %>%
         group_by(cell, CHROM, seg, cnv_state) %>%
         summarise(
             major = sum(major_count),
@@ -1627,8 +1642,12 @@ get_joint_post = function(exp_post, allele_post, segs_consensus) {
         ) %>%
         rowwise() %>%
         mutate(
-            cnv_state_mle = c('neu', 'loh', 'del', 'amp', 'amp', 'bamp')[which.max(c(l11, l20, l10, l21, l31, l22))],
-            cnv_state_map = c('neu', 'loh', 'del', 'amp', 'bamp')[which.max(c(p_neu, p_loh, p_del, p_amp, p_bamp))],
+            cnv_state_mle = c('neu', 'loh', 'del', 'amp', 'amp', 'bamp', 'bdel')[which.max(c(l11, l20, l10, l21, l31, l22, l00))],
+            cnv_state_map = c('neu', 'loh', 'del', 'amp', 'bamp', 'bdel')[which.max(c(p_neu, p_loh, p_del, p_amp, p_bamp, p_bdel))],
+            relative_baseline = p_neu + p_loh,
+            relative_loss = p_del + p_bdel,
+            relative_gain = p_amp + p_bamp,
+            direction_map = c('relative_baseline', 'relative_loss', 'relative_gain')[which.max(c(relative_baseline, relative_loss, relative_gain))],
         ) %>%
         ungroup()
 
@@ -2047,3 +2066,5 @@ if (getRversion() >= "2.15.1"){
 
 
 
+
+get_clone_post <- function(gtree,exp_post,allele_post) blocked_clone_scores(gtree,exp_post,allele_post)

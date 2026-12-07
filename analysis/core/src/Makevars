@@ -5,3 +5,6 @@ PKG_LIBS += $(shell ${R_HOME}/bin/Rscript -e "RcppParallel::RcppParallelLibs()")
 all: $(SHLIB)
 fit.o: CXX = $(HS_PLN_CXX)
 fit.o: CXX17 = $(HS_PLN_CXX)
+
+moments.o: CXX = $(HS_PLN_CXX)
+moments.o: CXX17 = $(HS_PLN_CXX)

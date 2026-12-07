@@ -9,12 +9,24 @@ allele_loglik_cpp <- function(ctx, theta) {
     .Call(`_haploswiftCore_allele_loglik_cpp`, ctx, theta)
 }
 
+clone_block <- function(cells, events, abnormal, normal, carries, block_size) {
+    .Call(`_haploswiftCore_clone_block`, cells, events, abnormal, normal, carries, block_size)
+}
+
 fit_pln_reuse <- function(y, ref, depth) {
     .Call(`_haploswiftCore_fit_pln_reuse`, y, ref, depth)
 }
 
 roman2int_internal <- function(letters, nchar) {
     .Call(`_haploswiftCore_roman2int_internal`, letters, nchar)
+}
+
+fit_moments <- function(y, ref, depth) {
+    .Call(`_haploswiftCore_fit_moments`, y, ref, depth)
+}
+
+check_objective <- function(y, ref, depth, mu, sigma) {
+    .Call(`_haploswiftCore_check_objective`, y, ref, depth, mu, sigma)
 }
 
 pln_logp_b1_fast <- function(y, my, sig, nodes, logw) {
