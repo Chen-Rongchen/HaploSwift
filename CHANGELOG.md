@@ -1,5 +1,9 @@
 # Changelog
 
+## Development snapshot (2026-12-09)
+
+- Added the research source and aggregate measurements for sparse clustering, incremental NNI and optional final clone aggregation with a shared site index. These use the 0.3.2 core in an isolated inference process. [Profiles, accuracy research and source review](docs/phase2/README.md)
+
 ## 0.3.2 (2026-12-07)
 
 - Include balanced deletion (`bdel`) in fine-state calls and heatmaps. Report relative total dosage by marginalizing genotype probabilities. Skip missing allelic observations before likelihood aggregation.

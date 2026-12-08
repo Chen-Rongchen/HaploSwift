@@ -1,0 +1,3 @@
+round	cons_A	cons_M	consensus_same	A	M	matched	fine_differences	direction_differences	max_probability_diff
+1	51	51	TRUE	367536	367536	367536	0	0	0
+2	49	49	TRUE	321594	321594	321594	0	0	0
