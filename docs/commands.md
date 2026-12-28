@@ -16,4 +16,4 @@ The public YAML interface uses the standalone core by default. Older configurati
 
 Resume the same sample with the same configuration and output directory. Completed stages with matching checkpoints are reused. For changed inputs or a fresh inference, choose a new directory with `--outdir`. Check a stage plan with `--dry-run`. A run that stops at `NO_CNV` has no positive clone result to package.
 
-To export and plot a completed direct inference, run the same prepared-input configuration with `run`. To redraw the ATC2 figures alone, run `pixi run bash examples/ATC2/figures.sh`. To redraw paper figures, see [Paper figure sources](../paper/figures/README.md).
+To export and plot a completed direct inference, run the same prepared-input configuration with `run`. To redraw the ATC2 figures alone, run `pixi run bash examples/ATC2/figures.sh`.

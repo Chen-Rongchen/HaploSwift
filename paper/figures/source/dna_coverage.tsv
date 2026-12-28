@@ -1,2 +1,0 @@
-rule	N_total	N_DNA	N_RNA	N_common	DNA_support_official	DNA_support_fixed	DNA_support_neither	DNA_unresolved_on_RNA_disagreements
-strict_majority	28738	28683	8800	8755	0	0	0	0

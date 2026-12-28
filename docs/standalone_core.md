@@ -1,6 +1,6 @@
 # Standalone inference core
 
-The R package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands use this package by default. The independent entry point is `haploswiftCore::run_haploswift()`. The earlier development entry point `run_numbat()` remains an alias for existing replay drivers. The public v0.2.9 benchmark and its inference environment are documented in [Benchmark replay](benchmark_replay.md).
+The R package `haploswiftCore` accepts a gene-by-cell count matrix and phased, per-cell allele counts. It uses the Numbat 1.5.2 statistical model and exposes the two-round inference function in its own R namespace. The `haploswift run` and `haploswift infer` commands use this package by default. The independent entry point is `haploswiftCore::run_haploswift()`. The alias `run_numbat()` supports older scripts.
 
 From the repository root on Linux x86-64, install the standalone environment and package:
 
@@ -17,7 +17,7 @@ pixi run --locked haploswift run --config prepared.yaml
 
 Use the input fields in [the prepared-input example](../configs/examples/infer.yaml). For BAM or FASTQ, use the corresponding [workflow configuration](fastq_workflow.md). The infer checkpoint and exported manifest record the installed core version. Existing configurations can select their recorded backends for historical comparisons.
 
-The installer builds the GPL-3 scistreer dependency with the NNI branch-length patch, builds the packed distance reader with CCPhylo 0.9.2, and compiles the likelihood kernels. The core passes the lower triangle of the full distance matrix to the external tree builder as native doubles. Set `HS_CORE_CCPHYLO` to a standard CCPhylo executable to select the text interface. The PLN fit uses the same GCC 13.4 toolchain as the benchmark. Run the R session in this environment to load the matching dependencies.
+The installer builds the GPL-3 scistreer dependency with the NNI branch-length patch, builds the packed distance reader with CCPhylo 0.9.2, and compiles the likelihood kernels. The core passes the lower triangle of the full distance matrix to the external tree builder as native doubles. Set `HS_CORE_CCPHYLO` to a standard CCPhylo executable to select the text interface. The PLN fit uses the pinned GCC 13.4 toolchain. Run the R session in this environment to load the matching dependencies.
 
 ```r
 counts <- readRDS("counts.rds")
@@ -61,7 +61,7 @@ In R, pass the same nested structure to `stage_workers` as named lists. The roun
 
 Cell identifiers in both inputs must refer to the same cells. The function writes consensus intervals, posterior tables and trees for each completed round. For the bundled help on parameters and outputs, run `help("run_haploswift", package = "haploswiftCore")`. The upstream source archive is `numbat_1.5.2.tar.gz`, SHA-256 `be989544a6ab808d4395fdc251d47a688d8e1a6bde48422b6aa4d60f6c09d748`. The package retains the upstream authors and license in `inst/upstream`. Component licenses and notices are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md).
 
-## Second-round expression inference in the 0.3.3 candidate
+## Second-round expression inference in HaploSwift
 
 The standalone core uses the likelihood scorer from hahmmr. In round two, it
 starts a separate R session for single-cell expression posteriors. The new

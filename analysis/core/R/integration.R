@@ -1,4 +1,4 @@
-# 研究候选的低信息状态与点估计分开。平坦判据只使用数值精度和似然跨度。
+# Identify flat likelihoods from the likelihood range and numerical precision before point estimation.
 dose_fit <- function(y,ref,d,mu,sigma,lower=.1,upper=10) {
     if (!length(y)) return(list(phi=1,status="no_data",span=NA_real_))
     f <- function(eta) l_lnpois(y,ref,d,mu,sigma,exp(eta))
@@ -33,7 +33,7 @@ blocked_clone_scores <- function(gtree,exp_post,allele_post) {
         reduce <- function(t) {
             a<-t[.(ix),nomatch=0L]
             z<-clone_block(a$cid-first+1L,a$eid,a$Z_cnv,a$Z_n,mask,length(ix))
-            # 延续原核对整模态缺值的语义，M 已在观测入口去除无计数记录。
+            # Preserve missing modalities. Observations without counts were removed before scoring.
             z[is.na(z)]<-0;z
         }
         sx<-reduce(x);sy<-reduce(y); ps<-list(norm(sx+sy),norm(sx),norm(sy))

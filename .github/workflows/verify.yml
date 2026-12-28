@@ -68,7 +68,6 @@ jobs:
   release-check:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && github.head_ref == 'release/v0.2.9-candidate') ||
       (github.event_name == 'push' && github.ref_name == 'main' &&
       startsWith(github.event.head_commit.message, 'release: '))
     needs: [smoke, standalone-core]
@@ -124,13 +123,6 @@ jobs:
           { echo 'engine: optimized'; cat examples/ATC2/infer.yaml; } > "$RUNNER_TEMP/atc2-legacy.yaml"
           pixi run --locked haploswift run --config "$RUNNER_TEMP/atc2-legacy.yaml" --outdir results/ATC2_legacy
           pixi run --locked Rscript --vanilla examples/ATC2/verify.R results/ATC2_legacy
-      - name: Verify and render paper figures
-        run: |
-          (cd paper/benchmarks/records && sha256sum --check SHA256SUMS)
-          (cd paper/figures && awk '$2 ~ /^source\//' scaling-render.sha256 | sha256sum --check --strict -)
-          pixi run --locked plot-paper
-          pixi run --locked python paper/figures/verify_render.py
-          (cd paper/figures && bash package.sh)
       - name: Build release archive
         run: |
           git diff --exit-code HEAD -- pixi.lock analysis/legacy/pixi.lock analysis/patches/pln_fit_reuse/toolchain/pixi.lock

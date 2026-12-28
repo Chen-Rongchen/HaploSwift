@@ -1,7 +1,7 @@
 #include <Rcpp.h>
 #include <vector>
 
-// 仅归约给定细胞块内实测的模态记录，每条记录在各克隆中选择对应的事件或基线分数。
+// Sum scores for observed modalities in this cell block, selecting event or baseline scores by clone.
 // [[Rcpp::export]]
 Rcpp::NumericMatrix clone_block(Rcpp::IntegerVector cells, Rcpp::IntegerVector events,
                                 Rcpp::NumericVector abnormal, Rcpp::NumericVector normal,

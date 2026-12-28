@@ -144,7 +144,7 @@ save_both(profiles_native, "clone_profiles", 16, 9)
 # The heatmap uses the final round and evaluated cells recorded by export.
 nb <- Numbat$new(out_dir = numbat_dir, i = completed_round)
 nb$joint_post <- nb$joint_post[cell %in% evaluated_cells]
-# 最终单细胞热图以细状态 MAP 着色，多状态展开仍按原有绘图接口合并。
+# Colour cells by the MAP state after combining expanded state rows for each segment.
 if (identical(manifest$inference$implementation, "standalone") &&
     "direction_map" %in% names(nb$joint_post)) {
   nb$joint_post[, cnv_state := as.character(cnv_state_map)]

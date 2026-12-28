@@ -20,7 +20,7 @@ pixi run example-atc2
 
 The example downloads the inputs, installs the standalone core, completes two inference rounds, renders the figures and checks the scientific outputs. Results are written to `results/ATC2_example/`. [ATC2 tutorial with an example result](docs/quickstart.md)
 
-The independent R core accepts prepared counts and phased alleles. The CLI uses this core by default for prepared inputs, BAMs and FASTQs. [Standalone installation and usage](docs/standalone_core.md)
+The independent R core accepts gene expression and phased allele counts. The CLI uses this core by default for count matrices and phased allele counts, BAMs and FASTQs. [Standalone installation and usage](docs/standalone_core.md)
 
 ## Run your own sample
 
@@ -32,7 +32,7 @@ The independent R core accepts prepared counts and phased alleles. The CLI uses 
 
 Use `pixi run haploswift` to invoke the CLI. [Installation](docs/installation.md) | [Input formats](docs/inputs.md) | [Commands](docs/commands.md) | [Output files](docs/outputs.md) | [Troubleshooting](docs/troubleshooting.md)
 
-## Resource profiles for v0.3.3
+## Inference resource profiles
 
 The standalone core starts a fresh R session for second-round expression scoring. Workers receive the inputs needed for that stage without inheriting the first round's R heap.
 
@@ -43,14 +43,12 @@ The standalone core starts a fresh R session for second-round expression scoring
 
 Replace the example input paths and set a separate output directory for each run. Set CPU affinity, the memory cap and zero swap in the job scheduler. The YAML profiles control application workers only.
 
-For workflows starting from FASTQ, STAR controls BAM sorting separately. In the SNU668 run we set the compiled pipeline JSON field `bamsort_ram` to `8589934592` bytes (8 GiB), which passes `--limitBAMsortRAM 8589934592` to STAR. This budget covers sorting only. The inference YAML examples start from prepared inputs.
+For workflows starting from FASTQ, STAR controls BAM sorting separately. In the SNU668 run we set the compiled pipeline JSON field `bamsort_ram` to `8589934592` bytes (8 GiB), which passes `--limitBAMsortRAM 8589934592` to STAR. This budget covers sorting only. The inference examples start from count matrices and phased allele counts.
 
-## Verification and historical benchmarks
+## Verification
 
 - `pixi run test` checks public configurations and Python unit tests.
 - `pixi run test-native` checks the numerical kernels, inference termination and Eagle2 workflow.
-- `pixi run plot-paper` redraws the historical figures from the checked-in source tables. [Figure sources](paper/figures/README.md)
-- The [historical v0.2.9 benchmark record](paper/benchmarks/README.md) lists the frozen engine, input hashes, schedules and measurement tables.
 - [Release verification](.github/workflows/verify.yml) checks the locked environments and the ATC2 results.
 
 ## Citation

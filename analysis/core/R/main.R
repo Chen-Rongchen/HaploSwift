@@ -1445,7 +1445,7 @@ get_exp_post = function(segs_consensus, count_mat, gtf, lambdas_ref, sc_refs = N
 #' @return dataframe Posteriors
 #' @keywords internal
 compute_posterior = function(PL) {
-    # 所有等位观测都缺失时，为模态连接返回具有同一字段的空表。
+    # Return an empty table with matching columns if all allelic observations are missing.
     if (nrow(PL) == 0L) {
         for (field in c("Z_amp","Z_loh","Z_del","Z_bamp","Z_bdel","Z_n","Z","Z_cnv",
                         "p_amp","p_neu","p_del","p_loh","p_bamp","p_bdel","logBF","p_cnv","p_n"))
@@ -1549,7 +1549,7 @@ get_allele_post = function(df_allele, haplotypes, segs_consensus) {
         stop("NaN in allele counts")
 
     allele_post = allele_counts %>%
-        # 无法定向或缺计数的观测不进入等位似然；同段可用观测继续参与。
+        # Use only observations with an assigned haplotype and nonmissing counts.
         filter(!is.na(haplo_post), !is.na(AD), !is.na(DP)) %>%
         group_by(cell, CHROM, seg, cnv_state) %>%
         summarise(

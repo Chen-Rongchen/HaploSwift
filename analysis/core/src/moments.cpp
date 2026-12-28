@@ -7,7 +7,7 @@
 #include "poilog.hpp"
 
 namespace {
-// R 的 Rdqags 每次以中点、5 对 Gauss 节点、5 对附加节点调用一次 21 点规则。
+// Rdqags evaluates the midpoint, five Gauss pairs and five additional pairs in its 21-point rule.
 constexpr double weights[] = {0.1494455540029169, 0.0325581623079647,
     0.07503967481091995, 0.10938715880229764, 0.13470921731147333,
     0.14773910490133849, 0.011694638867371874, 0.054755896574351996,
@@ -52,7 +52,7 @@ Score integrate(int count, double mean, double sigma) {
     double prob = result*(1/std::sqrt(2*M_PI*variance));
     if (prob==0) return {std::log(1e-15),0,0};
     double first=0, second=0;
-    // 累加最终细分区间；丢弃被二分替代的父区间。
+    // Sum the final subintervals, excluding parent intervals replaced by bisection.
     for (int i=0; i<last; ++i) {
         const double center=(work[i]+work[limit+i])*0.5;
         int k=0;
@@ -61,12 +61,12 @@ Score integrate(int count, double mean, double sigma) {
         first+=ctx.intervals[k].first;
         second+=ctx.intervals[k].second;
     }
-    // 截断区间由原生对数密度比确定，Leibniz 边界项与后验矩一起求导。
+    // Differentiate the integration limits from the log density ratio using the Leibniz rule.
     double left_mu=0, left_sigma=0, right_mu=0, right_sigma=0;
     auto boundary = [&](double z, double& dmu, double& dsigma) {
         const double slope = std::exp(z) + (z-mean)/variance - (count-1);
         const double f = hs_pln::my_f(z,count,mean,variance,ctx.factorial);
-        // 原函数二分仅覆盖距众数 40 的范围。触及搜索端点时端点随众数移动。
+        // At the search boundary, the integration limit moves with the mode (search radius 40).
         if (std::abs(z-mode)>39.99999 || std::abs(z-mode)<0.00001) {
             dmu = f/(1+variance*std::exp(mode));
             dsigma = dmu*2*(mode-mean)/sigma;

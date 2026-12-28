@@ -16,7 +16,7 @@
              max_id = which.max(scores)
              if (max_id %% 2 == 0) {pair_id = 2} else {pair_id = 1}
              tree_current$edge = matrix(nnin_cpp(tree_current$edge, ceiling(max_id/2))[[pair_id]], ncol = 2)
-+            # NNI 保留节点编号，并重排边行；新中心边继承该子节点原来的入边长度。
++            # NNI reorders edges but preserves node IDs. Keep the incoming length of the child node.
 +            length_index = match(tree_current$edge[, 2], seed_children)
 +            if (length(length_index) != length(seed_children) || anyNA(length_index) || anyDuplicated(length_index))
 +                stop("Child identifiers changed during NNI")

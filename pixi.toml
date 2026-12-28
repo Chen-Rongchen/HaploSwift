@@ -1,6 +1,6 @@
 [workspace]
 name = "HaploSwift"
-version = "0.3.3"
+version = "0.3.4"
 channels = ["conda-forge", "bioconda"]
 platforms = ["linux-64"]
 
@@ -92,8 +92,3 @@ description = "Fetch ATC2 inputs, build the backend, run inference and verify th
 [tasks.verify-atc2]
 cmd = "Rscript --vanilla examples/ATC2/verify.R"
 description = "Check existing ATC2 results against the frozen reference"
-
-[tasks.plot-paper]
-cmd = "Rscript --vanilla draw.R"
-cwd = "paper/figures"
-description = "Redraw the paper figures from the bundled source tables"

@@ -49,4 +49,4 @@ When Numbat returns normally after LLR or entropy filtering removes the availabl
 
 In historical optimized runs, permitted PLN reference fallbacks are recorded in `profile/pln_fit_summary.tsv` and `pln_fallbacks` in the status. Experimental runs can opt into `HAPLOSWIFT_BENCHMARK=1` to require two rounds and enforce the optimized benchmark's handoff and zero-fallback checks.
 
-`benchmark.tsv` provides diagnostics for the current run. The stage PSS columns use live process-tree samples in `logs/<stage>/profile/tree_pss.tsv`. Each sample counts a process by PID and start time. The formal paper measurements and their separate collection method are documented in the [benchmark records](../paper/benchmarks/README.md).
+`benchmark.tsv` provides diagnostics for the current run. The stage PSS columns use live process-tree samples in `logs/<stage>/profile/tree_pss.tsv`. Each sample counts a process by PID and start time.

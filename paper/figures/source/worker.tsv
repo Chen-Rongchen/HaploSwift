@@ -1,3 +1,0 @@
-arm	cells	wall_s	user_s	snapshots	peak_worker_uss_mib	peak_worker_pss_mib	peak_tree_during_worker_mib	last_worker_uss_mib
-reference	625	1074.976	1073.238	1075	725.2890625	884.828125	1525.6513671875	725.2890625
-reuse	625	369.676	368.419	370	725.78125	886.6982421875	1529.1513671875	725.390625

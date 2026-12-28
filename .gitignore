@@ -11,16 +11,9 @@ analysis/patches/*/src_cache/
 *.bak.*
 *.log
 *.zip
-/AGENTS.md
-/.agents/
-/.codex/
 /.aws/
 /data/
 /cache/
 /results/
-/scratch/
-/internal/
 /local/
 /configs/local/
-/docs/plan.md
-/docs/*handoff*
