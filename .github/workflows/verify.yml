@@ -55,6 +55,10 @@ jobs:
           library(digest)
           source("examples/ATC2/verify_inference.R")
           verify_atc2_inference("results/ATC2_standalone/numbat")
+          logs <- readLines("results/ATC2_standalone/numbat/log.txt")
+          stopifnot(identical(asNamespace("haploswiftCore")$core_numeric$score, hahmmr::l_lnpois),
+                    sum(grepl("Round-two expression session completed", logs)) == 1L,
+                    !length(list.files("results/ATC2_standalone/numbat", "^[.]round2-", all.files = TRUE)))
           manifest <- jsonlite::read_json("results/ATC2_standalone/package/run/manifest.json")
           stopifnot(manifest$inference$implementation == "standalone",
                     manifest$inference$core_version == as.character(packageVersion("haploswiftCore")),
@@ -133,9 +137,7 @@ jobs:
           mkdir release-assets
           version="$(awk -F '"' '/^version =/ {print $2; exit}' pixi.toml)"
           git archive --format=tar.gz --prefix="HaploSwift-$version/" HEAD > "release-assets/HaploSwift-$version.tar.gz"
-          cp paper/HaploSwift_manuscript_figures.zip release-assets/
           cp results/ATC2_example/package/figures/consensus_segments.png release-assets/ATC2_consensus_segments.png
-          cp paper/benchmarks/records/SHA256SUMS release-assets/BENCHMARK_RECORDS_SHA256SUMS
           (cd release-assets && sha256sum ./* > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

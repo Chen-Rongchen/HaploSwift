@@ -60,3 +60,25 @@ resources:
 In R, pass the same nested structure to `stage_workers` as named lists. The round keys also accept `distance`, `tree` and `nni` for pairwise distance calculation, neighbor joining and tree search. Each setting limits workers in that stage. A group calculation can use fewer workers when there are fewer tasks.
 
 Cell identifiers in both inputs must refer to the same cells. The function writes consensus intervals, posterior tables and trees for each completed round. For the bundled help on parameters and outputs, run `help("run_haploswift", package = "haploswiftCore")`. The upstream source archive is `numbat_1.5.2.tar.gz`, SHA-256 `be989544a6ab808d4395fdc251d47a688d8e1a6bde48422b6aa4d60f6c09d748`. The package retains the upstream authors and license in `inst/upstream`. Component licenses and notices are listed in [Third-party notices](../THIRD_PARTY_NOTICES.md).
+
+## Second-round expression inference in the 0.3.3 candidate
+
+The standalone core uses the likelihood scorer from hahmmr. In round two, it
+starts a separate R session for single-cell expression posteriors. The new
+session forks the configured expression workers from a smaller R heap. The
+parent waits and resumes allele and joint inference after reading the result.
+The child uses the same package installation, reference assignments and random
+number stream. The first round and the per-stage worker settings are unchanged.
+
+Allow temporary disk space in the output directory for the uncompressed
+input and result RDS files. The parent removes its private temporary directory
+on return or on a handled error. A forced termination can leave a directory
+with a name beginning with .round2-. Check that the job has stopped before
+removing any leftover files.
+
+Use the [desktop](../configs/examples/resources_28GiB.yaml) or
+[workstation](../configs/examples/resources_64GiB.yaml) example to configure
+threads. Use the scheduler to set the CPU affinity, memory ceiling and swap
+policy. Measure elapsed time from the parent and memory across the complete
+process group, including the child R session. Earlier stages such as bulk
+HMM evaluation can still set the memory peak.

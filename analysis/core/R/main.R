@@ -467,7 +467,8 @@ run_haploswift = function(
         log_message('Evaluating CNV per cell ..', verbose = verbose)
         log_mem()
 
-        exp_post = get_exp_post(
+        expression_fn = if (i == 2L) function(...) round2_expression(logfile, ...) else get_exp_post
+        exp_post = expression_fn(
             segs_consensus %>% mutate(cnv_state = ifelse(cnv_state == 'neu', cnv_state, cnv_state_post)),
             count_mat,
             lambdas_ref,

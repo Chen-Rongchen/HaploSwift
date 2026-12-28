@@ -1,0 +1,26 @@
+# Desktop inference example. Enforce 4 cores, 8 hardware threads, 28 GiB
+# and zero swap in the job scheduler. Edit the three input paths before use.
+sample_id: SNU601_full
+engine: standalone
+seed: 1
+input:
+  mode: infer
+  count_rds: results/snu601/inputs/count_mat.rds
+  allele_rds: results/snu601/inputs/df_allele.rds
+  cells: results/snu601/starsolo/Solo.out/Gene/filtered/barcodes.tsv
+resources:
+  threads: 8
+  stage_workers:
+    round1:
+      hmm: 2
+      expression: 8
+    round2:
+      subtree_bulk: 2
+      clone_bulk: 1
+      hmm: 1
+      expression: 2
+    final:
+      clone_bulk: 2
+      hmm: 1
+output:
+  directory: results/snu601-infer-desktop

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 (2026-12-28)
+
+- Use hahmmr 1.0.0 likelihood scoring in the standalone core. Keep fitted baseline reuse, the fused gradient and bounded dose optimization.
+- Evaluate second-round single-cell expression posteriors in a separate R session. Keep the same worker limits, chromosome factors and random number stream. The parent waits for the result and removes temporary transfer files.
+- Provide [desktop](configs/examples/resources_28GiB.yaml) and [workstation](configs/examples/resources_64GiB.yaml) resource examples. Set the memory limit and swap policy in the scheduler.
+
 ## 0.3.2 (2026-12-07)
 
 - Include balanced deletion (`bdel`) in fine-state calls and heatmaps. Report relative total dosage by marginalizing genotype probabilities. Skip missing allelic observations before likelihood aggregation.

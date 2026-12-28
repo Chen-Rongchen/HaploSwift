@@ -1,0 +1,15 @@
+# Standard inference example. Enforce 8 cores, 16 hardware threads, 64 GiB
+# and zero swap in the job scheduler. Edit the three input paths before use.
+# Allow up to 16 workers per inference stage for every sample size.
+sample_id: SNU601_full
+engine: standalone
+seed: 1
+input:
+  mode: infer
+  count_rds: results/snu601/inputs/count_mat.rds
+  allele_rds: results/snu601/inputs/df_allele.rds
+  cells: results/snu601/starsolo/Solo.out/Gene/filtered/barcodes.tsv
+resources:
+  threads: 16
+output:
+  directory: results/snu601-infer-standard
