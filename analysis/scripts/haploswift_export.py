@@ -9,6 +9,7 @@ import argparse
 import csv
 import gzip
 import json
+import math
 import shlex
 import shutil
 import subprocess
@@ -106,6 +107,24 @@ def _artifact_manifest(out, published, inputs):
             "sha256": sha256(p) if p.exists() else None,
         })
     return {"files": produced, "inputs": sources}
+
+
+def _map5(row):
+    """Reuse the standalone readout or reconstruct it from older posterior tables."""
+    if "cnv_state_map_5" in row:
+        return row["cnv_state_map_5"]
+    best, score = "", -math.inf
+    for state in ("neu", "loh", "del", "amp", "bamp"):
+        key = "p_" + state
+        if key not in row:
+            return ""
+        value = row[key]
+        if value in ("", "NA", None):
+            continue
+        prob = float(value)
+        if prob > score:
+            best, score = state, prob
+    return best
 
 
 def export_public(args):
@@ -217,15 +236,18 @@ def export_public(args):
                 if pkey not in per_interval_best or (
                     pcnv == pcnv and pcnv > per_interval_best[pkey][0]
                 ):
-                    per_interval_best[pkey] = (pcnv, state)
+                    per_interval_best[pkey] = (
+                        pcnv, state, row.get("seg", ""), row.get("cnv_state_map", ""),
+                        row.get("direction_map", ""), _map5(row),
+                    )
         for cell, spans in evaluated_intervals.items():
             total = _union_length(spans)
             if total:
                 burden[cell] = f"{_union_length(altered_intervals.get(cell, ())) / total:.6f}"
         # one row per (cell, PHYSICAL interval): strip the |state suffix so the
         # amp/bamp alternatives collapse to the single higher-probability call
-        for (cell, ident), (_pcnv, state) in per_interval_best.items():
-            final_rows.append((cell, ident.split("|")[0], state))
+        for (cell, ident), (_pcnv, *call) in per_interval_best.items():
+            final_rows.append((cell, ident, *call))
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         rscript = getattr(args, "rscript_command", ["Rscript"])
@@ -253,7 +275,7 @@ def export_public(args):
     evaluated_final = [row for row in final_rows if row[0] in evaluated_cells]
     _write_tsv(
         out / "cnv" / "cell_segment_final.tsv.gz",
-        ["cell_barcode", "segment_id", "cnv_state"],
+        ["cell_barcode", "segment_id", "cnv_state", "seg", "cnv_state_map", "direction_map", "cnv_state_map_5"],
         evaluated_final,
     )
 

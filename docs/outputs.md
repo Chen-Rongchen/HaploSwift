@@ -50,3 +50,16 @@ When Numbat returns normally after LLR or entropy filtering removes the availabl
 In historical optimized runs, permitted PLN reference fallbacks are recorded in `profile/pln_fit_summary.tsv` and `pln_fallbacks` in the status. Experimental runs can opt into `HAPLOSWIFT_BENCHMARK=1` to require two rounds and enforce the optimized benchmark's handoff and zero-fallback checks.
 
 `benchmark.tsv` provides diagnostics for the current run. The stage PSS columns use live process-tree samples in `logs/<stage>/profile/tree_pss.tsv`. Each sample counts a process by PID and start time.
+
+## Reading cell-level copy-number calls
+
+The first three columns of cell_segment_final.tsv.gz retain their original meanings. cnv_state describes the selected segment event. The following columns come from the same row of the final joint posterior.
+
+| Field | Definition |
+|---|---|
+| seg | Original candidate identifier including any state suffix |
+| cnv_state_map | Posterior maximum over neu, loh, del, amp, bamp and bdel |
+| cnv_state_map_5 | Numbat 1.5.2 MAP rule, first maximum over neu, loh, del, amp and bamp |
+| direction_map | Posterior maximum over relative_baseline (neu + loh), relative_loss (del + bdel) and relative_gain (amp + bamp) |
+
+The exporter selects the greatest p_cnv per cell and physical interval, keeping the first candidate on exact ties. It retains only evaluated cells. Standalone joint_post_<round>.tsv files include cnv_state_map_5 in addition to the native six-state cnv_state_map used for heatmaps. The five-state rule leaves p_bdel out of the comparison. It never changes probabilities or tree inference. Numerical differences in posterior probabilities can still change close calls. The exporter can recover the five-state label from older tables when all five probability columns are present. Other unavailable fields remain empty. For comparisons with other tools, report whether the denominator is all candidate rows or retained physical intervals.

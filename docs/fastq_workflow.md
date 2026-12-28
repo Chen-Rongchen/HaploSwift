@@ -125,3 +125,11 @@ pixi run haploswift infer --config configs/examples/infer.yaml
 ## Check the results
 
 The example saves two inference rounds in `numbat/` and writes CNV intervals, classifications, clones, trees and figures to `package/`. Check `package/run/manifest.json` for run status, evaluated cell counts and delivery completeness. Keep the same configuration and output directory to resume. Set a new output directory for a fresh inference run.
+
+## SNU668 with a 28 GiB job limit
+
+Use the paired FASTQ files for SRR10805155 (GSM4238689), a prebuilt GRCh38 2024-A index, matching annotations, whitelist and phasing resources. Edit the paths in configs/examples/snu668_28GiB.yaml. The measured run used about 155 GiB of working storage. Allow additional space for inputs and reference files.
+
+    pixi run --locked haploswift run --config configs/examples/snu668_28GiB.yaml
+
+Set the scheduler to 4 physical cores, 8 hardware threads, 28 GiB and zero swap. The YAML configures up to 8 application workers, four concurrent two-thread Eagle jobs and per-stage inference limits. The optional FASTQ-only resources.bamsort_ram field accepts a positive integer in bytes. Its default is 60000000000. The example passes 8589934592 (8 GiB) to STAR via --limitBAMsortRAM. Check Log.out for the effective limit. The setting covers BAM sorting only. Other allocations, file cache and the largest sorting bin also affect whether the job fits.

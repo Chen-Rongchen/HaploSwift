@@ -1,0 +1,41 @@
+# Replace all input and reference paths. Set 28 GiB and no swap in the scheduler.
+engine: standalone
+sample_id: SNU668_10x
+seed: 1
+
+input:
+  mode: fastq
+  chemistry: 10x_3pv2
+  r1: data/SNU668/SRR10805155_1.fastq.gz
+  r2: data/SNU668/SRR10805155_2.fastq.gz
+
+reference:
+  genome: hg38
+  star_index: data/reference/star
+  gtf: data/reference/genes.gtf
+  snp_vcf: data/reference/sites.vcf.gz
+  eagle_panel: data/reference/1000G_hg38
+  eagle_map: data/reference/genetic_map_hg38_withX.txt.gz
+
+barcodes:
+  whitelist: data/reference/737K-august-2016.txt
+
+resources:
+  threads: 8
+  eagle_jobs: 4
+  eagle_threads_per_job: 2
+  bamsort_ram: 8589934592
+  stage_workers:
+    round1:
+      hmm: 2
+      expression: 8
+    round2:
+      subtree_bulk: 2
+      clone_bulk: 1
+      hmm: 1
+      expression: 2
+    final:
+      clone_bulk: 2
+      hmm: 1
+output:
+  directory: results/snu668-desktop

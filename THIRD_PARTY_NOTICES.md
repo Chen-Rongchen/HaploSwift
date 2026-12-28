@@ -1,6 +1,6 @@
 # Third-party notices
 
-HaploSwift orchestrates and builds on third-party software installed via Pixi:
+The MIT license applies to HaploSwift's own source. Third-party components retain their respective licenses. The locally compiled scistreer dependency and the distributed branch-length patch are GPL-3. The installed core includes the text of GPL-3 in licenses/scistreer-GPL-3.txt. See the component list below for details.
 
 - Numbat (MIT; source for the independent core, installed as an R dependency only in the legacy environment) - https://github.com/kharchenkolab/numbat
 - hahmmr 1.0.0 (MIT) - https://github.com/kharchenkolab/hahmmr

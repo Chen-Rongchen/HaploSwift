@@ -510,7 +510,8 @@ run_haploswift = function(
 
         fwrite(exp_post, glue('{out_dir}/exp_post_{i}.tsv'), sep = '\t')
         fwrite(allele_post, glue('{out_dir}/allele_post_{i}.tsv'), sep = '\t')
-        fwrite(joint_post, glue('{out_dir}/joint_post_{i}.tsv'), sep = '\t')
+        fwrite(cbind(joint_post, cnv_state_map_5 = numbat_map5(joint_post)),
+               glue('{out_dir}/joint_post_{i}.tsv'), sep = '\t')
 
         ######## Build phylogeny ########
         log_message('Building phylogeny ..', verbose = verbose)
@@ -581,6 +582,7 @@ run_haploswift = function(
         log_mem()
 
         # maximum likelihood tree search with NNI
+        check_nni_patch()
         tree_list = perform_nni(tree_init, P, ncores = workers$nni, eps = eps, max_iter = max_nni)
         saveRDS(tree_list, glue('{out_dir}/tree_list_{i}.rds'))
         treeML = tree_list[[length(tree_list)]]

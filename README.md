@@ -6,6 +6,8 @@ HaploSwift provides an independent inference core and a unified workflow for hap
 
 HaploSwift runs on Linux x86-64. Start with expression and phased allele counts, a coordinate-sorted indexed BAM with matching expression counts, or 10x Gene Expression FASTQs. [Chemistries, transcript-read modes and validation scope](docs/fastq_workflow.md#start-from-fastq)
 
+The [output tables](docs/outputs.md#reading-cell-level-copy-number-calls) include six-state MAP labels, a five-state MAP column compatible with Numbat 1.5.2 and three-class calls for gain, loss or baseline.
+
 ## Quick start
 
 Install [Pixi and the system tools](docs/installation.md), then run the 173-cell ATC2 example.
@@ -43,7 +45,7 @@ The standalone core starts a fresh R session for second-round expression scoring
 
 Replace the example input paths and set a separate output directory for each run. Set CPU affinity, the memory cap and zero swap in the job scheduler. The YAML profiles control application workers only.
 
-For workflows starting from FASTQ, STAR controls BAM sorting separately. In the SNU668 run we set the compiled pipeline JSON field `bamsort_ram` to `8589934592` bytes (8 GiB), which passes `--limitBAMsortRAM 8589934592` to STAR. This budget covers sorting only. The inference examples start from count matrices and phased allele counts.
+For FASTQ input, the [SNU668 example](configs/examples/snu668_28GiB.yaml) sets `resources.bamsort_ram` to `8589934592` bytes (8 GiB) alongside the desktop inference limits. This setting controls STAR sorting. Set the memory limit for the whole job separately. The [output table](docs/outputs.md) distinguishes the candidate event, six-state call and three-class copy-number direction.
 
 ## Verification
 

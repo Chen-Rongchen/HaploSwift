@@ -129,6 +129,11 @@ def compile_config(public):
         "schema_version": "haploswift.config/1",
         "public_config": True,
     }
+    if "bamsort_ram" in resources:
+        limit = resources["bamsort_ram"]
+        if mode != "fastq" or type(limit) is not int or limit <= 0:
+            raise ValueError("resources.bamsort_ram requires FASTQ input and a positive integer in bytes")
+        compiled["bamsort_ram"] = limit
     if "rscript" in public.get("binaries", {}):
         compiled["rscript"] = public["binaries"]["rscript"]
     if mode == "fastq":

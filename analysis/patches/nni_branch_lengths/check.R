@@ -1,7 +1,13 @@
 # Verify the loaded implementation in a fresh R session using the bundled scistreer data.
 library(scistreer)
 stopifnot(packageVersion("scistreer") == "1.2.0")
-fit <- get("perform_nni", environment(numbat::run_numbat))
+if (requireNamespace("haploswiftCore", quietly = TRUE)) {
+    ns <- asNamespace("haploswiftCore")
+    ns$check_nni_patch()
+    fit <- get("perform_nni", ns)
+} else {
+    fit <- get("perform_nni", environment(numbat::run_numbat))
+}
 seed <- scistreer::tree_upgma
 seed$edge.length <- as.numeric(seq_len(nrow(seed$edge)))
 P <- scistreer::P_small

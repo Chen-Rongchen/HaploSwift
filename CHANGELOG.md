@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.5 (2026-12-28)
+
+- Add cnv_state_map_5 to standalone joint posteriors and the final interval export. This field follows the Numbat 1.5.2 five-state MAP rule. The native six-state label, dosage calls and heatmap are unchanged.
+
+- Expose the optional STAR sorting budget in FASTQ YAML and add a desktop example.
+- Preserve selected segment IDs and the posterior readouts in the final interval table.
+- Check the loaded scistreer NNI implementation before tree refinement.
+- Clarify the licensing of the branch-length patch and the installed dependency.
+
 ## 0.3.4 (2026-12-28)
 
 - Simplify the source distribution and documentation around installation, input formats, resource settings and the ATC2 example.
